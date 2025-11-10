@@ -12,6 +12,6 @@ object Destinations {
     const val HOME = "home"
     const val NOTIFICATIONS = "notifications"
     const val BLOCKLIST = "blocklist"
+    const val FILTERS = "filters"
     const val SETTINGS = "settings"
 }
-

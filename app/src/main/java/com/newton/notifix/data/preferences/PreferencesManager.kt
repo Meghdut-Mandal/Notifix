@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -20,12 +22,16 @@ class PreferencesManager(private val context: Context) {
         val NOTIFICATION_COUNT = intPreferencesKey("notificationCount")
         val FILTERING_ENABLED = booleanPreferencesKey("filteringEnabled")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val MONITORED_CATEGORIES = stringSetPreferencesKey("monitored_categories")
+        val BLOCK_ACTION = stringPreferencesKey("block_action") // "silent" or "cancel"
     }
 
     val isServiceEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.IS_SERVICE_ENABLED] ?: false }
     val notificationCount: Flow<Int> = context.dataStore.data.map { it[Keys.NOTIFICATION_COUNT] ?: 0 }
     val filteringEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.FILTERING_ENABLED] ?: true }
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[Keys.ONBOARDING_COMPLETED] ?: false }
+    val monitoredCategories: Flow<Set<String>> = context.dataStore.data.map { it[Keys.MONITORED_CATEGORIES] ?: defaultCategories }
+    val blockAction: Flow<String> = context.dataStore.data.map { it[Keys.BLOCK_ACTION] ?: DEFAULT_BLOCK_ACTION }
 
     suspend fun setIsServiceEnabled(value: Boolean) {
         context.dataStore.edit { it[Keys.IS_SERVICE_ENABLED] = value }
@@ -41,5 +47,18 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setOnboardingCompleted(value: Boolean) {
         context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = value }
+    }
+
+    suspend fun setMonitoredCategories(value: Set<String>) {
+        context.dataStore.edit { it[Keys.MONITORED_CATEGORIES] = value }
+    }
+
+    suspend fun setBlockAction(value: String) {
+        context.dataStore.edit { it[Keys.BLOCK_ACTION] = value }
+    }
+
+    companion object {
+        val defaultCategories: Set<String> = setOf("promotional", "urgency", "financial", "ads")
+        const val DEFAULT_BLOCK_ACTION = "cancel"
     }
 }

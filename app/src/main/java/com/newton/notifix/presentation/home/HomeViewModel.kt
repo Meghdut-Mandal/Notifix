@@ -16,7 +16,10 @@ import javax.inject.Inject
 data class HomeUiState(
     val totalBlocked: Int = 0,
     val topBlockedApps: List<BlockedAppEntity> = emptyList(),
-    val recentBlocked: List<NotificationEntity> = emptyList()
+    val recentBlocked: List<NotificationEntity> = emptyList(),
+    val todayBlocked: Int = 0,
+    val weeklyCounts: List<Int> = emptyList(),
+    val savedInterruptions: Int = 0
 )
 
 @HiltViewModel
@@ -30,12 +33,35 @@ class HomeViewModel @Inject constructor(
         blockedAppRepository.getAll()
     ) { notifications, blockedApps ->
         val totalBlocked = notifications.count { it.isBlocked }
-        val recent = notifications.filter { it.isBlocked }.take(5)
+        val blocked = notifications.filter { it.isBlocked }.sortedByDescending { it.timestamp }
+        val recent = blocked.take(5)
         val topApps = blockedApps.sortedByDescending { it.blockCount }.take(3)
+        val now = System.currentTimeMillis()
+        val startOfToday = now.startOfDay()
+        val todayCount = blocked.count { it.timestamp >= startOfToday }
+        val weekly = (0..6).map { offset ->
+            val dayStart = startOfToday - offset.days()
+            val dayEnd = dayStart + 24.hours()
+            blocked.count { it.timestamp in dayStart until dayEnd }
+        }.reversed()
         HomeUiState(
             totalBlocked = totalBlocked,
             topBlockedApps = topApps,
-            recentBlocked = recent
+            recentBlocked = recent,
+            todayBlocked = todayCount,
+            weeklyCounts = weekly,
+            savedInterruptions = totalBlocked
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
+
 }
+
+private fun Long.startOfDay(): Long {
+    val millisInDay = 24L * 60 * 60 * 1000
+    val tz = java.util.TimeZone.getDefault()
+    val offset = tz.getOffset(this)
+    return (this + offset) / millisInDay * millisInDay - offset
+}
+
+private fun Int.days(): Long = this * 24L * 60 * 60 * 1000
+private fun Int.hours(): Long = this * 60L * 60L * 1000L

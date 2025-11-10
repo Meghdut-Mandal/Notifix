@@ -27,6 +27,7 @@ import com.newton.notifix.presentation.blocklist.BlockListScreen
 import com.newton.notifix.presentation.components.NotifixTopAppBar
 import com.newton.notifix.presentation.components.SnackbarManager
 import com.newton.notifix.presentation.home.HomeScreen
+import com.newton.notifix.presentation.filters.FiltersScreen
 import com.newton.notifix.presentation.notifications.NotificationsScreen
 import com.newton.notifix.presentation.settings.SettingsScreen
 
@@ -83,9 +84,15 @@ fun MainScaffold() {
             startDestination = Destinations.HOME,
             modifier = Modifier.padding(inner)
         ) {
-            composable(Destinations.HOME) { HomeScreen() }
+            composable(Destinations.HOME) {
+                HomeScreen(
+                    onAddFilter = { navController.navigate(Destinations.FILTERS) },
+                    onViewBlocks = { navController.navigate(Destinations.BLOCKLIST) }
+                )
+            }
             composable(Destinations.NOTIFICATIONS) { NotificationsScreen() }
             composable(Destinations.BLOCKLIST) { BlockListScreen() }
+            composable(Destinations.FILTERS) { FiltersScreen() }
             composable(Destinations.SETTINGS) { SettingsScreen() }
         }
     }

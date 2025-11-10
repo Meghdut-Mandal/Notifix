@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +23,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    viewModel: HomeViewModel = hiltViewModel(),
+    onAddFilter: () -> Unit = {},
+    onViewBlocks: () -> Unit = {}
+) {
     val uiState by viewModel.uiState.collectAsState()
 
     LazyColumn(
@@ -30,6 +35,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item { StatsCards(uiState) }
+        item { QuickActions(onAddFilter = onAddFilter, onViewBlocks = onViewBlocks) }
         item { TopBlockedApps(uiState) }
         item { RecentActivity(uiState) }
     }
@@ -39,7 +45,13 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
 fun StatsCards(uiState: HomeUiState) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         StatCard(title = "Total Blocked", value = uiState.totalBlocked.toString(), modifier = Modifier.weight(1f))
-        StatCard(title = "Today's Blocks", value = "0", modifier = Modifier.weight(1f)) // Placeholder
+        StatCard(title = "Today's Blocks", value = uiState.todayBlocked.toString(), modifier = Modifier.weight(1f))
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    WeeklyTrend(uiState)
+    Spacer(modifier = Modifier.height(8.dp))
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        StatCard(title = "Saved Interruptions", value = uiState.savedInterruptions.toString(), modifier = Modifier.weight(1f))
     }
 }
 
@@ -50,6 +62,27 @@ fun StatCard(title: String, value: String, modifier: Modifier = Modifier) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             Text(text = value, style = MaterialTheme.typography.headlineLarge)
         }
+    }
+}
+
+@Composable
+fun WeeklyTrend(uiState: HomeUiState) {
+    if (uiState.weeklyCounts.isNotEmpty()) {
+        val labels = listOf("Mon","Tue","Wed","Thu","Fri","Sat","Sun")
+        val counts = uiState.weeklyCounts
+        val text = counts.joinToString(prefix = "[ ", postfix = " ]", separator = ", ")
+        Column {
+            Text("Weekly Trend", style = MaterialTheme.typography.titleMedium)
+            Text(text)
+        }
+    }
+}
+
+@Composable
+fun QuickActions(onAddFilter: () -> Unit, onViewBlocks: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Button(onClick = onAddFilter, modifier = Modifier.weight(1f)) { Text("Add Filter") }
+        Button(onClick = onViewBlocks, modifier = Modifier.weight(1f)) { Text("View Blocks") }
     }
 }
 
