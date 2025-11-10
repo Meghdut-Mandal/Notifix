@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -75,15 +76,31 @@ import kotlinx.coroutines.launch
 @Composable
 fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
-    val view = LocalView.current
+    NotificationsScreen(
+        uiState = state,
+        onSetFilter = { viewModel.setFilter(it) },
+        onRefresh = { viewModel.refresh() },
+        onDeleteNotification = { viewModel.deleteNotification(it) },
+        onBlockApp = { pkg, name -> viewModel.blockApp(pkg, name) }
+    )
+}
 
-    val refreshState = rememberPullRefreshState(state.isLoading, { viewModel.refresh() })
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class, ExperimentalFoundationApi::class)
+@Composable
+fun NotificationsScreen(
+    uiState: NotificationsUiState,
+    onSetFilter: (NotificationsFilter) -> Unit,
+    onRefresh: () -> Unit = {},
+    onDeleteNotification: (Int) -> Unit = {},
+    onBlockApp: (String, String?) -> Unit = { _, _ -> }
+) {
+    val view = LocalView.current
+    val refreshState = rememberPullRefreshState(uiState.isLoading, onRefresh)
     var selected: NotificationEntity? by remember { mutableStateOf(null) }
     val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var deleteConfirmId: Int? by remember { mutableStateOf(null) }
     var blockConfirmApp: Pair<String, String?>? by remember { mutableStateOf(null) }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -94,35 +111,38 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
         // Filter chips with icons
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             FilterChip(
-                selected = state.filter == NotificationsFilter.ALL,
+                selected = uiState.filter == NotificationsFilter.ALL,
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    viewModel.setFilter(NotificationsFilter.ALL)
+                    onSetFilter(NotificationsFilter.ALL)
                 },
                 label = { Text("All") },
-                leadingIcon = if (state.filter == NotificationsFilter.ALL) {
+                modifier = Modifier.testTag(com.newton.notifix.presentation.common.TestTags.TAG_NOTIFICATIONS_FILTER_ALL),
+                leadingIcon = if (uiState.filter == NotificationsFilter.ALL) {
                     { Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(IconSize.sm)) }
                 } else null
             )
             FilterChip(
-                selected = state.filter == NotificationsFilter.BLOCKED,
+                selected = uiState.filter == NotificationsFilter.BLOCKED,
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    viewModel.setFilter(NotificationsFilter.BLOCKED)
+                    onSetFilter(NotificationsFilter.BLOCKED)
                 },
                 label = { Text("Blocked") },
-                leadingIcon = if (state.filter == NotificationsFilter.BLOCKED) {
+                modifier = Modifier.testTag(com.newton.notifix.presentation.common.TestTags.TAG_NOTIFICATIONS_FILTER_BLOCKED),
+                leadingIcon = if (uiState.filter == NotificationsFilter.BLOCKED) {
                     { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(IconSize.sm)) }
                 } else null
             )
             FilterChip(
-                selected = state.filter == NotificationsFilter.ALLOWED,
+                selected = uiState.filter == NotificationsFilter.ALLOWED,
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    viewModel.setFilter(NotificationsFilter.ALLOWED)
+                    onSetFilter(NotificationsFilter.ALLOWED)
                 },
                 label = { Text("Allowed") },
-                leadingIcon = if (state.filter == NotificationsFilter.ALLOWED) {
+                modifier = Modifier.testTag(com.newton.notifix.presentation.common.TestTags.TAG_NOTIFICATIONS_FILTER_ALLOWED),
+                leadingIcon = if (uiState.filter == NotificationsFilter.ALLOWED) {
                     { Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(IconSize.sm)) }
                 } else null
             )
@@ -130,7 +150,7 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
 
         Spacer(Modifier.height(Spacing.md))
 
-        Crossfade(targetState = state.notifications.isEmpty() && !state.isLoading) { isEmpty ->
+        Crossfade(targetState = uiState.notifications.isEmpty() && !uiState.isLoading) { isEmpty ->
             if (isEmpty) {
                 EmptyState(
                     icon = Icons.Default.Settings,
@@ -140,7 +160,7 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
                 )
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    items(state.notifications, key = { it.id }) { item ->
+                    items(uiState.notifications, key = { it.id }) { item ->
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
                                 when (value) {
@@ -209,7 +229,7 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.deleteNotification(deleteConfirmId!!)
+                        onDeleteNotification(deleteConfirmId!!)
                         deleteConfirmId = null
                     }
                 ) {
@@ -240,7 +260,7 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.blockApp(blockConfirmApp!!.first, blockConfirmApp!!.second)
+                        onBlockApp(blockConfirmApp!!.first, blockConfirmApp!!.second)
                         blockConfirmApp = null
                     }
                 ) {

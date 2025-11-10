@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +64,21 @@ fun HomeScreen(
     onViewBlocks: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    HomeScreen(
+        uiState = uiState,
+        onToggleService = { enabled -> viewModel.setServiceEnabled(enabled) },
+        onAddFilter = onAddFilter,
+        onViewBlocks = onViewBlocks
+    )
+}
 
+@Composable
+fun HomeScreen(
+    uiState: HomeUiState,
+    onToggleService: (Boolean) -> Unit,
+    onAddFilter: () -> Unit = {},
+    onViewBlocks: () -> Unit = {}
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
@@ -71,9 +86,7 @@ fun HomeScreen(
         item { 
             ServiceStatusCard(
                 isEnabled = uiState.isServiceEnabled,
-                onToggle = { enabled ->
-                    viewModel.setServiceEnabled(enabled)
-                }
+                onToggle = onToggleService
             )
         }
         
@@ -146,7 +159,8 @@ fun ServiceStatusCard(
             }
             Switch(
                 checked = isEnabled,
-                onCheckedChange = onToggle
+                onCheckedChange = onToggle,
+                modifier = Modifier.testTag(com.newton.notifix.presentation.common.TestTags.TAG_HOME_SERVICE_SWITCH)
             )
         }
     }
@@ -351,7 +365,9 @@ fun QuickActions(onAddFilter: () -> Unit, onViewBlocks: () -> Unit) {
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onAddFilter()
             },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .testTag(com.newton.notifix.presentation.common.TestTags.TAG_HOME_ADD_FILTER_BUTTON)
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
@@ -366,7 +382,9 @@ fun QuickActions(onAddFilter: () -> Unit, onViewBlocks: () -> Unit) {
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onViewBlocks()
             },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .testTag(com.newton.notifix.presentation.common.TestTags.TAG_HOME_VIEW_BLOCKS_BUTTON)
         ) {
             Icon(
                 imageVector = Icons.Default.List,

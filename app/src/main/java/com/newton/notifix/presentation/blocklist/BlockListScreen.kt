@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,11 +64,27 @@ import com.newton.notifix.ui.theme.Spacing
 @Composable
 fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    BlockListScreen(
+        uiState = state,
+        onSetQuery = { viewModel.setQuery(it) },
+        onAdd = { pkg, name -> viewModel.add(pkg, name) },
+        onUnblock = { viewModel.unblock(it) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun BlockListScreen(
+    uiState: BlockListUiState,
+    onSetQuery: (String) -> Unit,
+    onAdd: (String, String?) -> Unit,
+    onUnblock: (String) -> Unit
+) {
     val view = LocalView.current
 
     var showPicker by remember { mutableStateOf(false) }
     var searchActive by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf(uiState.query) }
     var unblockConfirmApp: com.newton.notifix.data.local.entity.BlockedAppEntity? by remember { mutableStateOf(null) }
 
     Scaffold(
@@ -76,7 +93,8 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     showPicker = true
-                }
+                },
+                modifier = Modifier.testTag(com.newton.notifix.presentation.common.TestTags.TAG_BLOCKLIST_ADD_BUTTON)
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(Spacing.xs))
@@ -92,9 +110,9 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                 .semantics(mergeDescendants = true) { contentDescription = "Blocked Apps Screen" }
         ) {
             // Statistics card
-            if (state.apps.isNotEmpty()) {
-                val totalBlocks = state.apps.sumOf { it.blockCount }
-                val mostActive = state.apps.maxByOrNull { it.blockCount }
+            if (uiState.apps.isNotEmpty()) {
+                val totalBlocks = uiState.apps.sumOf { it.blockCount }
+                val mostActive = uiState.apps.maxByOrNull { it.blockCount }
                 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -111,7 +129,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                     ) {
                         Column {
                             Text(
-                                "${state.apps.size}",
+                                "${uiState.apps.size}",
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -143,7 +161,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
             // Search bar
             SearchBar(
                 query = searchQuery,
-                onQueryChange = { searchQuery = it; viewModel.setQuery(it) },
+                onQueryChange = { searchQuery = it; onSetQuery(it) },
                 onSearch = { searchActive = false },
                 active = searchActive,
                 onActiveChange = { searchActive = it },
@@ -154,7 +172,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = ""; viewModel.setQuery("") }) {
+                        IconButton(onClick = { searchQuery = ""; onSetQuery("") }) {
                             Icon(Icons.Default.Close, contentDescription = "Clear")
                         }
                     }
@@ -165,7 +183,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
             
             Spacer(modifier = Modifier.height(Spacing.md))
             
-            if (state.apps.isEmpty()) {
+            if (uiState.apps.isEmpty()) {
                 EmptyState(
                     icon = Icons.Default.Close,
                     title = "No blocked apps",
@@ -174,7 +192,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                 )
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    items(state.apps, key = { it.packageName }) { app ->
+                    items(uiState.apps, key = { it.packageName }) { app ->
                         BlockedAppCard(
                             app = app,
                             onUnblock = {
@@ -193,7 +211,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
             onDismiss = { showPicker = false },
             onSelect = { pkg, name ->
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                viewModel.add(pkg, name)
+                onAdd(pkg, name)
                 showPicker = false
             }
         )
@@ -215,7 +233,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.unblock(unblockConfirmApp!!.packageName)
+                        onUnblock(unblockConfirmApp!!.packageName)
                         unblockConfirmApp = null
                     }
                 ) {

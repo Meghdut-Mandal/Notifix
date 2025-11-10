@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +72,24 @@ import com.newton.notifix.ui.theme.Spacing
 @Composable
 fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    FiltersScreen(
+        uiState = state,
+        onAddFilter = { keyword, type, enabled -> viewModel.addFilter(keyword, type, enabled) },
+        onUpdateFilter = { viewModel.updateFilter(it) },
+        onDeleteFilter = { viewModel.deleteFilter(it) },
+        onToggleFilter = { filter, enabled -> viewModel.toggleFilter(filter, enabled) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun FiltersScreen(
+    uiState: FiltersUiState,
+    onAddFilter: (String, String, Boolean) -> Unit,
+    onUpdateFilter: (FilterEntity) -> Unit,
+    onDeleteFilter: (Int) -> Unit,
+    onToggleFilter: (FilterEntity, Boolean) -> Unit
+) {
     val view = LocalView.current
 
     var showDialog by remember { mutableStateOf(false) }
@@ -85,7 +104,8 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     editing = null
                     showDialog = true
-                }
+                },
+                modifier = Modifier.testTag(com.newton.notifix.presentation.common.TestTags.TAG_FILTERS_ADD_BUTTON)
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(Spacing.xs))
@@ -101,8 +121,8 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                 .semantics(mergeDescendants = true) { contentDescription = "Filters Screen" }
         ) {
             // Active filters count
-            val activeCount = state.filters.count { it.isEnabled }
-            if (state.filters.isNotEmpty()) {
+            val activeCount = uiState.filters.count { it.isEnabled }
+            if (uiState.filters.isNotEmpty()) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
@@ -127,7 +147,7 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                "$activeCount of ${state.filters.size} filters active",
+                                "$activeCount of ${uiState.filters.size} filters active",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -138,7 +158,7 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                 Spacer(modifier = Modifier.height(Spacing.md))
             }
             
-            Crossfade(targetState = state.filters.isEmpty()) { isEmpty ->
+            Crossfade(targetState = uiState.filters.isEmpty()) { isEmpty ->
                 if (isEmpty) {
                     EmptyState(
                         icon = Icons.Default.Settings,
@@ -153,12 +173,12 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                     )
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        items(state.filters, key = { it.id }) { item ->
+                        items(uiState.filters, key = { it.id }) { item ->
                             FilterCard(
                                 item = item,
                                 onToggle = { enabled ->
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    viewModel.toggleFilter(item, enabled)
+                                    onToggleFilter(item, enabled)
                                 },
                                 onEdit = {
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -183,9 +203,9 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
             onDismiss = { showDialog = false },
             onSave = { keyword, type, enabled ->
                 if (editing == null) {
-                    viewModel.addFilter(keyword, type, enabled)
+                    onAddFilter(keyword, type, enabled)
                 } else {
-                    viewModel.updateFilter(editing!!.copy(keyword = keyword, filterType = type, isEnabled = enabled))
+                    onUpdateFilter(editing!!.copy(keyword = keyword, filterType = type, isEnabled = enabled))
                 }
                 showDialog = false
             }
@@ -208,7 +228,7 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.deleteFilter(deleteConfirmFilter!!.id)
+                        onDeleteFilter(deleteConfirmFilter!!.id)
                         deleteConfirmFilter = null
                     }
                 ) {
@@ -338,7 +358,9 @@ private fun AddEditFilterDialog(
                     value = keyword,
                     onValueChange = { keyword = it },
                     label = { Text("Keyword") },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(com.newton.notifix.presentation.common.TestTags.TAG_FILTERS_DIALOG_KEYWORD_FIELD),
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = null)
                     }
@@ -394,7 +416,8 @@ private fun AddEditFilterDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(keyword.text, type, enabled) },
-                enabled = keyword.text.isNotBlank()
+                enabled = keyword.text.isNotBlank(),
+                modifier = Modifier.testTag(com.newton.notifix.presentation.common.TestTags.TAG_FILTERS_DIALOG_SAVE_BUTTON)
             ) {
                 Text("Save")
             }
