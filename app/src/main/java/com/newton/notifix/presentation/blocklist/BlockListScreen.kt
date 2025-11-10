@@ -2,6 +2,7 @@ package com.newton.notifix.presentation.blocklist
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -260,7 +261,8 @@ private fun BlockedAppCard(
             .animateContentSize()
             .semantics(mergeDescendants = true) {
                 contentDescription = "${app.appName} with ${app.blockCount} blocks. Tap to unblock."
-            },
+            }
+            .clickable { onUnblock() },
         elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1)
     ) {
         Row(

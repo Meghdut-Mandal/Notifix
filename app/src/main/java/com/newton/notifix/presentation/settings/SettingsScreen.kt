@@ -457,20 +457,27 @@ private fun CategoriesPreference(
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     all.forEach { (key, label) ->
+                        val checked = uiState.monitoredCategories.contains(key)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clickable {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    val next = uiState.monitoredCategories.toMutableSet()
+                                    if (!checked) next.add(key) else next.remove(key)
+                                    onSetMonitoredCategories(next)
+                                }
                                 .padding(vertical = Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(label, style = MaterialTheme.typography.bodyLarge)
                             Switch(
-                                checked = uiState.monitoredCategories.contains(key),
-                                onCheckedChange = { checked ->
+                                checked = checked,
+                                onCheckedChange = { newChecked ->
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                     val next = uiState.monitoredCategories.toMutableSet()
-                                    if (checked) next.add(key) else next.remove(key)
+                                    if (newChecked) next.add(key) else next.remove(key)
                                     onSetMonitoredCategories(next)
                                 }
                             )

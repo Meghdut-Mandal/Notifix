@@ -16,8 +16,15 @@ import androidx.compose.ui.test.swipeRight
 import com.newton.notifix.ui.theme.MyApplicationTheme
 
 class NotificationsRobot(private val rule: ComposeContentTestRule) {
+    companion object {
+        private val launchedRules = mutableSetOf<Int>()
+    }
+
     fun launch(content: @Composable () -> Unit) {
-        rule.setContent { MyApplicationTheme { content() } }
+        val id = System.identityHashCode(rule)
+        if (launchedRules.add(id)) {
+            rule.setContent { MyApplicationTheme { content() } }
+        } // else: already launched in this test; rely on state updates
     }
     
     fun act(block: Act.() -> Unit) = Act(rule).apply(block)

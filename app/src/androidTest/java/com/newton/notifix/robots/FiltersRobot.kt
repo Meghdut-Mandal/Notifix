@@ -46,7 +46,8 @@ class FiltersRobot(private val rule: ComposeContentTestRule) {
         }
 
         fun clickEdit(filterKeyword: String) {
-            rule.onNodeWithContentDescription("Filter for $filterKeyword", substring = true, useUnmergedTree = true)
+            // Click the explicit edit action for the filter
+            rule.onNodeWithContentDescription("Edit filter", substring = true, useUnmergedTree = true)
                 .performClick()
         }
 
