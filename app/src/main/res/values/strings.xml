@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Notifix</string>
+    <string name="filters_help_title">About Filters</string>
+    <string name="filters_help_description">Filters block notifications containing specific keywords across all apps. Use them to block spam based on content.</string>
+    <string name="apps_help_title">About App Blocking</string>
+    <string name="apps_help_description">Block ALL notifications from specific apps. Use this when you want to completely silence an app.</string>
 </resources>

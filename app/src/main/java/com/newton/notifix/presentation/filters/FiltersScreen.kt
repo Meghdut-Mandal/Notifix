@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -53,14 +54,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import android.view.HapticFeedbackConstants
+import com.newton.notifix.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.data.local.entity.FilterEntity
 import com.newton.notifix.presentation.components.EmptyState
@@ -93,11 +97,25 @@ fun FiltersScreen(
     val view = LocalView.current
 
     var showDialog by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
     var editing: FilterEntity? by remember { mutableStateOf(null) }
     var deleteConfirmFilter: FilterEntity? by remember { mutableStateOf(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Filters") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Filters") },
+                actions = {
+                    IconButton(onClick = { showHelpDialog = true }) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = "Help",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
@@ -238,6 +256,34 @@ fun FiltersScreen(
             dismissButton = {
                 OutlinedButton(onClick = { deleteConfirmFilter = null }) {
                     Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showHelpDialog) {
+        AlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            icon = {
+                Icon(
+                    Icons.Default.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(IconSize.lg)
+                )
+            },
+            title = {
+                Text(
+                    stringResource(R.string.filters_help_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(stringResource(R.string.filters_help_description))
+            },
+            confirmButton = {
+                Button(onClick = { showHelpDialog = false }) {
+                    Text("Got it")
                 }
             }
         )

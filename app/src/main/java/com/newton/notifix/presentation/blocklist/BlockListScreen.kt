@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -48,12 +49,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import android.view.HapticFeedbackConstants
+import com.newton.notifix.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.presentation.components.AppIcon
 import com.newton.notifix.presentation.components.EmptyState
@@ -84,11 +87,26 @@ fun BlockListScreen(
     val view = LocalView.current
 
     var showPicker by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
     var searchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf(uiState.query) }
     var unblockConfirmApp: com.newton.notifix.data.local.entity.BlockedAppEntity? by remember { mutableStateOf(null) }
 
     Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Apps") },
+                actions = {
+                    IconButton(onClick = { showHelpDialog = true }) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = "Help",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
@@ -244,6 +262,34 @@ fun BlockListScreen(
             dismissButton = {
                 OutlinedButton(onClick = { unblockConfirmApp = null }) {
                     Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showHelpDialog) {
+        AlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            icon = {
+                Icon(
+                    Icons.Default.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(IconSize.lg)
+                )
+            },
+            title = {
+                Text(
+                    stringResource(R.string.apps_help_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(stringResource(R.string.apps_help_description))
+            },
+            confirmButton = {
+                Button(onClick = { showHelpDialog = false }) {
+                    Text("Got it")
                 }
             }
         )

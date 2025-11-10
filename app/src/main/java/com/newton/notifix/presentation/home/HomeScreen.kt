@@ -22,15 +22,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -59,25 +56,19 @@ import android.view.HapticFeedbackConstants
 
 @Composable
 fun HomeScreen(
-    viewModel: HomeViewModel = hiltViewModel(),
-    onAddFilter: () -> Unit = {},
-    onViewBlocks: () -> Unit = {}
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     HomeScreen(
         uiState = uiState,
-        onToggleService = { enabled -> viewModel.setServiceEnabled(enabled) },
-        onAddFilter = onAddFilter,
-        onViewBlocks = onViewBlocks
+        onToggleService = { enabled -> viewModel.setServiceEnabled(enabled) }
     )
 }
 
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
-    onToggleService: (Boolean) -> Unit,
-    onAddFilter: () -> Unit = {},
-    onViewBlocks: () -> Unit = {}
+    onToggleService: (Boolean) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(Spacing.lg),
@@ -91,7 +82,6 @@ fun HomeScreen(
         }
         
         item { StatsCards(uiState) }
-        item { QuickActions(onAddFilter = onAddFilter, onViewBlocks = onViewBlocks) }
         item { WeeklyTrendChart(uiState) }
         item { TopBlockedApps(uiState) }
         item { RecentActivity(uiState) }
@@ -353,49 +343,6 @@ fun WeeklyTrendChart(uiState: HomeUiState) {
     }
 }
 
-@Composable
-fun QuickActions(onAddFilter: () -> Unit, onViewBlocks: () -> Unit) {
-    val view = LocalView.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
-    ) {
-        FilledTonalButton(
-            onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                onAddFilter()
-            },
-            modifier = Modifier
-                .weight(1f)
-                .testTag(com.newton.notifix.presentation.common.TestTags.TAG_HOME_ADD_FILTER_BUTTON)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = null,
-                modifier = Modifier.size(IconSize.sm)
-            )
-            Spacer(modifier = Modifier.width(Spacing.xs))
-            Text("Add Filter")
-        }
-        FilledTonalButton(
-            onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                onViewBlocks()
-            },
-            modifier = Modifier
-                .weight(1f)
-                .testTag(com.newton.notifix.presentation.common.TestTags.TAG_HOME_VIEW_BLOCKS_BUTTON)
-        ) {
-            Icon(
-                imageVector = Icons.Default.List,
-                contentDescription = null,
-                modifier = Modifier.size(IconSize.sm)
-            )
-            Spacer(modifier = Modifier.width(Spacing.xs))
-            Text("View Blocks")
-        }
-    }
-}
 
 @Composable
 fun TopBlockedApps(uiState: HomeUiState) {

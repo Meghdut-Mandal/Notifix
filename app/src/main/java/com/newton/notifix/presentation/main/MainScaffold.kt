@@ -112,10 +112,7 @@ fun MainScaffold() {
             modifier = Modifier.padding(inner)
         ) {
             composable(Destinations.HOME) {
-                HomeScreen(
-                    onAddFilter = { navController.navigate(Destinations.FILTERS) },
-                    onViewBlocks = { navController.navigate(Destinations.BLOCKLIST) }
-                )
+                HomeScreen()
             }
             composable(Destinations.NOTIFICATIONS) { NotificationsScreen() }
             composable(Destinations.BLOCKLIST) { BlockListScreen() }
@@ -129,8 +126,8 @@ private fun getTitleForRoute(route: String): String {
     return when (route) {
         Destinations.HOME -> "Home"
         Destinations.NOTIFICATIONS -> "Notifications"
-        Destinations.BLOCKLIST -> "Block List"
         Destinations.FILTERS -> "Filters"
+        Destinations.BLOCKLIST -> "Apps"
         Destinations.SETTINGS -> "Settings"
         else -> "Notifix"
     }
