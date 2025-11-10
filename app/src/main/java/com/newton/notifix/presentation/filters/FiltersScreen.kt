@@ -75,6 +75,7 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
 
     var showDialog by remember { mutableStateOf(false) }
     var editing: FilterEntity? by remember { mutableStateOf(null) }
+    var deleteConfirmFilter: FilterEntity? by remember { mutableStateOf(null) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Filters") }) },
@@ -166,7 +167,7 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                                 },
                                 onDelete = {
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    viewModel.deleteFilter(item.id)
+                                    deleteConfirmFilter = item
                                 }
                             )
                         }
@@ -187,6 +188,37 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                     viewModel.updateFilter(editing!!.copy(keyword = keyword, filterType = type, isEnabled = enabled))
                 }
                 showDialog = false
+            }
+        )
+    }
+
+    // Delete confirmation dialog
+    if (deleteConfirmFilter != null) {
+        AlertDialog(
+            onDismissRequest = { deleteConfirmFilter = null },
+            title = {
+                Text(
+                    "Delete filter?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("The filter \"${deleteConfirmFilter!!.keyword}\" will be permanently removed.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteFilter(deleteConfirmFilter!!.id)
+                        deleteConfirmFilter = null
+                    }
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { deleteConfirmFilter = null }) {
+                    Text("Cancel")
+                }
             }
         )
     }

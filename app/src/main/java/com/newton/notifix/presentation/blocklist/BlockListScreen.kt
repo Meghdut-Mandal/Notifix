@@ -68,6 +68,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
     var showPicker by remember { mutableStateOf(false) }
     var searchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var unblockConfirmApp: com.newton.notifix.data.local.entity.BlockedAppEntity? by remember { mutableStateOf(null) }
 
     Scaffold(
         floatingActionButton = {
@@ -178,7 +179,7 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                             app = app,
                             onUnblock = {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                viewModel.unblock(app.packageName)
+                                unblockConfirmApp = app
                             }
                         )
                     }
@@ -194,6 +195,37 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 viewModel.add(pkg, name)
                 showPicker = false
+            }
+        )
+    }
+
+    // Unblock confirmation dialog
+    if (unblockConfirmApp != null) {
+        AlertDialog(
+            onDismissRequest = { unblockConfirmApp = null },
+            title = {
+                Text(
+                    "Unblock app?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("${unblockConfirmApp!!.appName ?: unblockConfirmApp!!.packageName} will no longer be automatically blocked.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.unblock(unblockConfirmApp!!.packageName)
+                        unblockConfirmApp = null
+                    }
+                ) {
+                    Text("Unblock")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { unblockConfirmApp = null }) {
+                    Text("Cancel")
+                }
             }
         )
     }

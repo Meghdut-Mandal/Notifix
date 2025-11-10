@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.AssistChip
@@ -78,6 +81,8 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
     var selected: NotificationEntity? by remember { mutableStateOf(null) }
     val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    var deleteConfirmId: Int? by remember { mutableStateOf(null) }
+    var blockConfirmApp: Pair<String, String?>? by remember { mutableStateOf(null) }
 
     Column(
         modifier = Modifier
@@ -141,13 +146,13 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
                                 when (value) {
                                     SwipeToDismissBoxValue.EndToStart -> {
                                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                        viewModel.deleteNotification(item.id)
-                                        true
+                                        deleteConfirmId = item.id
+                                        false // Don't dismiss yet, wait for confirmation
                                     }
                                     SwipeToDismissBoxValue.StartToEnd -> {
                                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                        viewModel.blockApp(item.packageName, item.appName)
-                                        true
+                                        blockConfirmApp = item.packageName to item.appName
+                                        false // Don't dismiss yet, wait for confirmation
                                     }
                                     else -> false
                                 }
@@ -155,7 +160,7 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
                         )
                         SwipeToDismissBox(
                             state = dismissState,
-                            enableDismissFromStartToEnd = true,
+                            enableDismissFromStartToEnd = !item.isBlocked,
                             enableDismissFromEndToStart = true,
                             backgroundContent = {
                                 SwipeBackground(
@@ -186,6 +191,68 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
                 scope.launch { bottomSheetState.hide() }.invokeOnCompletion { selected = null }
             })
         }
+    }
+
+    // Delete confirmation dialog
+    if (deleteConfirmId != null) {
+        AlertDialog(
+            onDismissRequest = { deleteConfirmId = null },
+            title = {
+                Text(
+                    "Delete notification?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("This notification will be permanently removed from your history.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteNotification(deleteConfirmId!!)
+                        deleteConfirmId = null
+                    }
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { deleteConfirmId = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Block app confirmation dialog
+    if (blockConfirmApp != null) {
+        AlertDialog(
+            onDismissRequest = { blockConfirmApp = null },
+            title = {
+                Text(
+                    "Block app?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("All future notifications from ${blockConfirmApp!!.second ?: blockConfirmApp!!.first} will be blocked.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.blockApp(blockConfirmApp!!.first, blockConfirmApp!!.second)
+                        blockConfirmApp = null
+                    }
+                ) {
+                    Text("Block")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { blockConfirmApp = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
