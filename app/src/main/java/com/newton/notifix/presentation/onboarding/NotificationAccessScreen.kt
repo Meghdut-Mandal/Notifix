@@ -40,7 +40,7 @@ fun NotificationAccessScreen(
     onBack: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var enabled by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
+    var enabled by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier

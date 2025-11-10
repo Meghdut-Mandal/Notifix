@@ -111,6 +111,11 @@ fun NotificationsScreen(
     var blockConfirmApp: Pair<String, String?>? by remember { mutableStateOf(null) }
     var showQuickActionMenu: NotificationEntity? by remember { mutableStateOf(null) }
     var showFilterDialog: NotificationEntity? by remember { mutableStateOf(null) }
+    // If there are no allowed items (right-swipe disabled), ensure block dialog isn't shown
+    val hasRightSwipe = uiState.notifications.any { !it.isBlocked }
+    androidx.compose.runtime.LaunchedEffect(hasRightSwipe) {
+        if (!hasRightSwipe) blockConfirmApp = null
+    }
     
     Box(
         modifier = Modifier

@@ -16,24 +16,6 @@ class HomeScreenTest {
     val compose: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun service_status_card_displayed() {
-        val state = HomeUiState(isServiceEnabled = false)
-
-        homeRobot(compose) {
-            launch {
-                HomeScreen(
-                    uiState = state,
-                    onToggleService = {},
-                    onAddFilter = {},
-                    onViewBlocks = {}
-                )
-            }
-
-            verify { serviceStatusCardDisplayed() }
-        }
-    }
-
-    @Test
     fun stats_cards_displayed() {
         val state = HomeUiState()
 
@@ -41,31 +23,11 @@ class HomeScreenTest {
             launch {
                 HomeScreen(
                     uiState = state,
-                    onToggleService = {},
-                    onAddFilter = {},
-                    onViewBlocks = {}
+                    onAddFilter = {}
                 )
             }
 
             verify { statsCardsDisplayed() }
-        }
-    }
-
-    @Test
-    fun quick_actions_displayed() {
-        val state = HomeUiState()
-
-        homeRobot(compose) {
-            launch {
-                HomeScreen(
-                    uiState = state,
-                    onToggleService = {},
-                    onAddFilter = {},
-                    onViewBlocks = {}
-                )
-            }
-
-            verify { quickActionsDisplayed() }
         }
     }
 
@@ -77,9 +39,7 @@ class HomeScreenTest {
             launch {
                 HomeScreen(
                     uiState = state,
-                    onToggleService = {},
-                    onAddFilter = {},
-                    onViewBlocks = {}
+                    onAddFilter = {}
                 )
             }
 
@@ -95,9 +55,7 @@ class HomeScreenTest {
             launch {
                 HomeScreen(
                     uiState = state,
-                    onToggleService = {},
-                    onAddFilter = {},
-                    onViewBlocks = {}
+                    onAddFilter = {}
                 )
             }
 
@@ -105,4 +63,3 @@ class HomeScreenTest {
         }
     }
 }
-
