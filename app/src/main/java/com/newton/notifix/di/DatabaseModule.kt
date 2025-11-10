@@ -21,7 +21,10 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "notifix.db"
-        ).build()
+        )
+            // Week 1: define a clear migration strategy (simple fallback for MVP)
+            .fallbackToDestructiveMigration()
+            .build()
     }
 
     @Provides

@@ -12,4 +12,5 @@ data class NotificationEntity(
     val timestamp: Long,
     val isBlocked: Boolean,
     val appName: String?,
+    val icon: ByteArray?
 )

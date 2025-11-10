@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ai.zencoder.plugin.chat.index">
+    <option name="activeChatId" value="38bac01c-a204-41c3-92ea-398ca67dc203" />
+    <option name="chatMetadata" value="{&quot;38bac01c-a204-41c3-92ea-398ca67dc203&quot;:{&quot;id&quot;:&quot;38bac01c-a204-41c3-92ea-398ca67dc203&quot;,&quot;title&quot;:&quot;Week 1 Commit Gap Analysis&quot;,&quot;createdAt&quot;:1762753507538,&quot;updatedAt&quot;:1762753699092,&quot;isAgent&quot;:true,&quot;isNameGenerated&quot;:true,&quot;messageCount&quot;:4,&quot;lastMessagePreview&quot;:&quot;**Planning database structure**\n\nDuring week 1, we should set up Room.database to utilize autoMigrat...&quot;}}" />
+  </component>
+</project>

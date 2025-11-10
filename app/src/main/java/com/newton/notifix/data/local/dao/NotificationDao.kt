@@ -16,6 +16,12 @@ interface NotificationDao {
     @Query("SELECT * FROM notifications ORDER BY timestamp DESC")
     fun getAllNotifications(): Flow<List<NotificationEntity>>
 
+    @Query("SELECT * FROM notifications WHERE timestamp BETWEEN :start AND :end ORDER BY timestamp DESC")
+    fun getByDateRange(start: Long, end: Long): Flow<List<NotificationEntity>>
+
+    @Query("SELECT COUNT(*) FROM notifications WHERE isBlocked = 1")
+    fun getBlockedCount(): Flow<Int>
+
     @Query("DELETE FROM notifications")
     suspend fun deleteAllNotifications()
 }
