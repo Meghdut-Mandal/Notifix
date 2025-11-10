@@ -1,5 +1,7 @@
 package com.newton.notifix.presentation.notifications
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.animateItemPlacement
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -44,7 +48,7 @@ import com.newton.notifix.data.local.entity.NotificationEntity
 import com.newton.notifix.presentation.components.AppIcon
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
@@ -82,47 +86,50 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
 
         Spacer(Modifier.height(12.dp))
 
-        if (!state.isLoading && state.notifications.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("No notifications yet")
-                Text("They’ll show up here when available.")
-            }
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.notifications, key = { it.id }) { item ->
-                    val dismissState = rememberSwipeToDismissBoxState(
-                        confirmValueChange = { value ->
-                            when (value) {
-                                SwipeToDismissBoxValue.EndToStart -> {
-                                    viewModel.deleteNotification(item.id)
-                                    true
-                                }
+        Crossfade(targetState = state.notifications.isEmpty() && !state.isLoading) { isEmpty ->
+            if (isEmpty) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("No notifications yet")
+                    Text("They’ll show up here when available.")
+                }
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.notifications, key = { it.id }) { item ->
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { value ->
+                                when (value) {
+                                    SwipeToDismissBoxValue.EndToStart -> {
+                                        viewModel.deleteNotification(item.id)
+                                        true
+                                    }
 
-                                SwipeToDismissBoxValue.StartToEnd -> {
-                                    viewModel.blockApp(item.packageName, item.appName)
-                                    true
-                                }
+                                    SwipeToDismissBoxValue.StartToEnd -> {
+                                        viewModel.blockApp(item.packageName, item.appName)
+                                        true
+                                    }
 
-                                else -> false
+                                    else -> false
+                                }
                             }
-                        }
-                    )
-                    SwipeToDismissBox(
-                        state = dismissState,
-                        enableDismissFromStartToEnd = true,
-                        enableDismissFromEndToStart = true,
-                        backgroundContent = {},
-                        content = {
-                            NotificationCard(
-                                entity = item,
-                                onClick = { selected = item }
-                            )
-                        }
-                    )
+                        )
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            enableDismissFromStartToEnd = true,
+                            enableDismissFromEndToStart = true,
+                            backgroundContent = {},
+                            modifier = Modifier.animateItemPlacement(),
+                            content = {
+                                NotificationCard(
+                                    entity = item,
+                                    onClick = { selected = item }
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -146,6 +153,7 @@ private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
         onClick = onClick, 
         modifier = Modifier
             .fillMaxWidth()
+            .animateContentSize()
             .semantics(mergeDescendants = true) {
                 val status = if (entity.isBlocked) "Blocked" else "Allowed"
                 contentDescription = "Notification from ${entity.appName}. Title: ${entity.title}. Status: $status. Tap to view details."

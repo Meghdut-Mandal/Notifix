@@ -1,5 +1,8 @@
 package com.newton.notifix.presentation.blocklist
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.animateItemPlacement
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.presentation.components.AppIcon
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
@@ -75,6 +78,8 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                         ElevatedCard(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .animateItemPlacement()
+                                .animateContentSize()
                                 .semantics(mergeDescendants = true) {
                                     contentDescription = "${app.appName} with ${app.blockCount} blocks. Tap to unblock."
                                 }

@@ -1,5 +1,9 @@
 package com.newton.notifix.presentation.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,10 +63,18 @@ fun StatsCards(uiState: HomeUiState) {
 
 @Composable
 fun StatCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.semantics { contentDescription = "$title: $value" }) {
+    Card(modifier = modifier
+        .animateContentSize()
+        .semantics { contentDescription = "$title: $value" }) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
-            Text(text = value, style = MaterialTheme.typography.headlineLarge)
+            AnimatedContent(
+                targetState = value,
+                transitionSpec = { tween(durationMillis = 200) togetherWith tween(durationMillis = 200) },
+                label = "stat-change"
+            ) { v ->
+                Text(text = v, style = MaterialTheme.typography.headlineLarge)
+            }
         }
     }
 }
@@ -93,11 +105,15 @@ fun TopBlockedApps(uiState: HomeUiState) {
     Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Top Blocked Apps" }) {
         Text("Top Blocked Apps", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(8.dp))
-        if (uiState.topBlockedApps.isEmpty()) {
-            Text("No apps blocked yet.")
-        } else {
-            uiState.topBlockedApps.forEach { app ->
-                Text("${app.appName} (${app.blockCount} blocked)")
+        AnimatedContent(
+            targetState = uiState.topBlockedApps,
+            transitionSpec = { tween(durationMillis = 200) togetherWith tween(durationMillis = 200) },
+            label = "top-apps-change"
+        ) { list ->
+            if (list.isEmpty()) {
+                Text("No apps blocked yet.")
+            } else {
+                Column { list.forEach { app -> Text("${app.appName} (${app.blockCount} blocked)") } }
             }
         }
     }
@@ -108,11 +124,15 @@ fun RecentActivity(uiState: HomeUiState) {
     Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Recent Activity" }) {
         Text("Recent Activity", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(8.dp))
-        if (uiState.recentBlocked.isEmpty()) {
-            Text("No recent activity.")
-        } else {
-            uiState.recentBlocked.forEach { notification ->
-                Text("Blocked notification from ${notification.appName}")
+        AnimatedContent(
+            targetState = uiState.recentBlocked,
+            transitionSpec = { tween(durationMillis = 200) togetherWith tween(durationMillis = 200) },
+            label = "recent-activity-change"
+        ) { list ->
+            if (list.isEmpty()) {
+                Text("No recent activity.")
+            } else {
+                Column { list.forEach { notification -> Text("Blocked notification from ${notification.appName}") } }
             }
         }
     }

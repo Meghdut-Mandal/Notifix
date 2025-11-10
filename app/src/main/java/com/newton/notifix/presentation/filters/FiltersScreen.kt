@@ -1,5 +1,9 @@
 package com.newton.notifix.presentation.filters
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.animateItemPlacement
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.data.local.entity.FilterEntity
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
@@ -61,31 +65,35 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                 .padding(12.dp)
                 .semantics(mergeDescendants = true) { contentDescription = "Filters Screen" }
         ) {
-            if (state.filters.isEmpty()) {
-                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("No filters added yet")
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(state.filters, key = { it.id }) { item ->
-                        ElevatedCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics(mergeDescendants = true) { 
-                                    contentDescription = "Filter for ${item.keyword}, type ${item.filterType}. Currently ${if (item.isEnabled) "enabled" else "disabled"}."
-                                }
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.keyword, style = MaterialTheme.typography.titleMedium)
-                                        Text("Type: ${item.filterType}", style = MaterialTheme.typography.bodySmall)
+            Crossfade(targetState = state.filters.isEmpty()) { isEmpty ->
+                if (isEmpty) {
+                    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No filters added yet")
+                    }
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(state.filters, key = { it.id }) { item ->
+                            ElevatedCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .animateItemPlacement()
+                                    .animateContentSize()
+                                    .semantics(mergeDescendants = true) { 
+                                        contentDescription = "Filter for ${item.keyword}, type ${item.filterType}. Currently ${if (item.isEnabled) "enabled" else "disabled"}."
                                     }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("Enabled")
-                                        Checkbox(checked = item.isEnabled, onCheckedChange = { viewModel.toggleFilter(item, it) })
-                                        IconButton(onClick = { editing = item; showDialog = true }) { Text("Edit") }
-                                        IconButton(onClick = { viewModel.deleteFilter(item.id) }) { Text("Del") }
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(item.keyword, style = MaterialTheme.typography.titleMedium)
+                                            Text("Type: ${item.filterType}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("Enabled")
+                                            Checkbox(checked = item.isEnabled, onCheckedChange = { viewModel.toggleFilter(item, it) })
+                                            IconButton(onClick = { editing = item; showDialog = true }) { Text("Edit") }
+                                            IconButton(onClick = { viewModel.deleteFilter(item.id) }) { Text("Del") }
+                                        }
                                     }
                                 }
                             }
