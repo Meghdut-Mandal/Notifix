@@ -10,6 +10,7 @@ General Principles
 - Prefer clarity and simplicity over cleverness.
 - Fix root causes, not symptoms, when feasible within scope.
 - Update docs when behavior or usage changes.
+- Run :app:assembleDebug after every change to verify build.
 
 Code Style & Conventions
 - Language: Kotlin (Jetpack Compose, Material 3).

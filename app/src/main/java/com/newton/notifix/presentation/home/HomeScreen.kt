@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -53,6 +55,7 @@ import com.newton.notifix.ui.theme.IconSize
 import com.newton.notifix.ui.theme.Spacing
 import androidx.compose.ui.platform.LocalView
 import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.clickable
 
 @Composable
 fun HomeScreen(
@@ -61,28 +64,27 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsState()
     HomeScreen(
         uiState = uiState,
-        onToggleService = { enabled -> viewModel.setServiceEnabled(enabled) }
+        onBlockApp = { pkg, name -> viewModel.blockApp(pkg, name) },
+        onAddFilter = { keyword -> viewModel.addFilter(keyword) }
     )
 }
 
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
-    onToggleService: (Boolean) -> Unit
+    onToggleService: (Boolean) -> Unit = {},
+    onBlockApp: (String, String?) -> Unit = { _, _ -> },
+    onAddFilter: (String) -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
-        item { 
-            ServiceStatusCard(
-                isEnabled = uiState.isServiceEnabled,
-                onToggle = onToggleService
-            )
-        }
-        
         item { StatsCards(uiState) }
         item { WeeklyTrendChart(uiState) }
+        if (uiState.smartSuggestions.isNotEmpty()) {
+            item { SmartSuggestionsCard(uiState.smartSuggestions, onBlockApp, onAddFilter) }
+        }
         item { TopBlockedApps(uiState) }
         item { RecentActivity(uiState) }
     }
@@ -441,6 +443,93 @@ fun RecentActivity(uiState: HomeUiState) {
                                 "Blocked notification from ${notification.appName}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SmartSuggestionsCard(
+    suggestions: List<com.newton.notifix.domain.usecase.SmartSuggestion>,
+    onBlockApp: (String, String?) -> Unit,
+    onAddFilter: (String) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSize.md),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    "You might also want to block...",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+            Spacer(modifier = Modifier.height(Spacing.md))
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                suggestions.forEach { suggestion ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                when (suggestion.type) {
+                                    com.newton.notifix.domain.usecase.SuggestionType.BLOCK_APP -> {
+                                        onBlockApp(
+                                            suggestion.action.appPackage ?: "",
+                                            suggestion.action.appName
+                                        )
+                                    }
+                                    com.newton.notifix.domain.usecase.SuggestionType.CREATE_FILTER -> {
+                                        suggestion.action.filterKeyword?.let { onAddFilter(it) }
+                                    }
+                                }
+                            }
+                            .padding(Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = when (suggestion.type) {
+                                com.newton.notifix.domain.usecase.SuggestionType.BLOCK_APP -> Icons.Default.Close
+                                com.newton.notifix.domain.usecase.SuggestionType.CREATE_FILTER -> Icons.Default.Settings
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(IconSize.sm),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                suggestion.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                suggestion.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
                             )
                         }
                     }

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -58,6 +59,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.view.HapticFeedbackConstants
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import com.newton.notifix.navigation.Destinations
 import com.newton.notifix.presentation.components.SnackbarManager
 import com.newton.notifix.presentation.common.TestTags
 import com.newton.notifix.ui.theme.Elevation
@@ -67,7 +70,10 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel = hiltViewModel(),
+    navController: NavHostController? = null
+) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val view = LocalView.current
@@ -76,13 +82,15 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     var showImportDialog by remember { mutableStateOf(false) }
     var importText by remember { mutableStateOf("") }
     var showClearConfirm by remember { mutableStateOf(false) }
-
+    
     SettingsScreen(
         uiState = uiState,
         onSetServiceEnabled = { viewModel.setServiceEnabled(it) },
         onSetFilteringEnabled = { viewModel.setFilteringEnabled(it) },
         onSetMonitoredCategories = { viewModel.setMonitoredCategories(it) },
         onSetBlockAction = { viewModel.setBlockAction(it) },
+        onSetThemeMode = { viewModel.setThemeMode(it) },
+        onNavigateToHelp = { navController?.navigate(Destinations.HELP) },
         onExport = {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             scope.launch {
@@ -156,6 +164,8 @@ fun SettingsScreen(
     onSetFilteringEnabled: (Boolean) -> Unit,
     onSetMonitoredCategories: (Set<String>) -> Unit,
     onSetBlockAction: (String) -> Unit,
+    onSetThemeMode: (String) -> Unit,
+    onNavigateToHelp: () -> Unit,
     onExport: () -> Unit,
     onImportClick: () -> Unit,
     onClearAllClick: () -> Unit,
@@ -170,31 +180,29 @@ fun SettingsScreen(
             .semantics(mergeDescendants = true) { contentDescription = "Settings Screen" },
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
-            PreferenceCategoryCard(title = "Service", icon = Icons.Default.Notifications) {
+            PreferenceCategoryCard(title = "Protection", icon = Icons.Default.Lock) {
                 ServiceControl(uiState, onSetServiceEnabled, context, view)
-            }
-
-            PreferenceCategoryCard(title = "Filtering", icon = Icons.Default.Close) {
                 FilteringControl(uiState, onSetFilteringEnabled, view)
                 CategoriesPreference(uiState, onSetMonitoredCategories, view)
                 BlockActionPreference(uiState, onSetBlockAction, view)
             }
 
-            PreferenceCategoryCard(title = "Backup & Restore", icon = Icons.Default.Settings) {
+            PreferenceCategoryCard(title = "Appearance", icon = Icons.Default.Settings) {
+                ThemePreference(uiState, onSetThemeMode, view)
+            }
+
+            PreferenceCategoryCard(title = "Data", icon = Icons.Default.Settings) {
                 ExportImport(
                     onExport = onExport,
                     onImport = onImportClick
                 )
-            }
-
-            PreferenceCategoryCard(title = "Data Management", icon = Icons.Default.Delete) {
                 ClearAllData(
                     onConfirm = onClearAllClick
                 )
             }
 
             PreferenceCategoryCard(title = "About", icon = Icons.Default.Info) {
-                AboutSection()
+                AboutSection(onNavigateToHelp = onNavigateToHelp, view = view)
             }
     }
 }
@@ -249,10 +257,15 @@ private fun ServiceControl(
     view: android.view.View
 ) {
     val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    val statusText = when {
+        !uiState.isServiceEnabled -> "Service is disabled. Tap to enable in system settings."
+        !uiState.isFilteringEnabled -> "Service is active but filtering is disabled."
+        else -> "Service is active and blocking spam notifications."
+    }
 
     PreferenceItem(
         title = "Notification Service",
-        summary = if (uiState.isServiceEnabled) "Service is running" else "Service is disabled",
+        summary = statusText,
         icon = Icons.Default.Lock,
         control = {
             Switch(
@@ -277,9 +290,15 @@ private fun FilteringControl(
     onSetFilteringEnabled: (Boolean) -> Unit,
     view: android.view.View
 ) {
+    val summaryText = if (uiState.isServiceEnabled) {
+        "Block notifications based on spam filters and keyword rules"
+    } else {
+        "Enable notification service first to use filtering"
+    }
+    
     SwitchPreference(
         title = "Auto-block Notifications",
-        summary = "Block notifications based on spam filters",
+        summary = summaryText,
         icon = Icons.Default.Close,
         checked = uiState.isFilteringEnabled,
         enabled = uiState.isServiceEnabled,
@@ -320,8 +339,83 @@ private fun ExportImport(onExport: () -> Unit, onImport: () -> Unit) {
 }
 
 @Composable
-private fun AboutSection() {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+private fun ThemePreference(
+    uiState: SettingsUiState,
+    onSetThemeMode: (String) -> Unit,
+    view: android.view.View
+) {
+    var show by remember { mutableStateOf(false) }
+    val options = listOf(
+        "SYSTEM" to "System Default",
+        "LIGHT" to "Light",
+        "DARK" to "Dark"
+    )
+    
+    PreferenceItem(
+        modifier = Modifier.testTag(TestTags.TAG_SETTINGS_THEME_ITEM),
+        title = "Theme",
+        summary = options.firstOrNull { it.first == uiState.themeMode }?.second ?: "System Default",
+        icon = Icons.Default.Settings,
+        onClick = {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            show = true
+        }
+    )
+    
+    if (show) {
+        AlertDialog(
+            onDismissRequest = { show = false },
+            title = {
+                Text(
+                    "Choose Theme",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = "Choose theme mode"
+                    },
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    options.forEach { (value, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    onSetThemeMode(value)
+                                    show = false
+                                }
+                                .padding(vertical = Spacing.md)
+                                .semantics(mergeDescendants = true) { contentDescription = label },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                            if (uiState.themeMode == value) {
+                                Text(
+                                    "Selected",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {}
+        )
+    }
+}
+
+@Composable
+private fun AboutSection(
+    onNavigateToHelp: () -> Unit,
+    view: android.view.View
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         Text(
             "Notifix v1.0.0",
             style = MaterialTheme.typography.titleMedium,
@@ -331,6 +425,28 @@ private fun AboutSection() {
             "An app to manage and filter notifications.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        
+        Spacer(modifier = Modifier.height(Spacing.sm))
+        
+        PreferenceItem(
+            title = "Help & Support",
+            summary = "FAQ, tutorials, and contact support",
+            icon = Icons.Default.Info,
+            onClick = {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onNavigateToHelp()
+            }
+        )
+        
+        PreferenceItem(
+            title = "Privacy Policy",
+            summary = "View our privacy policy",
+            icon = Icons.Default.Lock,
+            onClick = {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                // Privacy policy link can be added here
+            }
         )
     }
 }

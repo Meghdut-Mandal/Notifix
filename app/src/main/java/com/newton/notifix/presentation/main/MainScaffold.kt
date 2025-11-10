@@ -18,8 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -32,6 +31,7 @@ import com.newton.notifix.presentation.home.HomeScreen
 import com.newton.notifix.presentation.filters.FiltersScreen
 import com.newton.notifix.presentation.notifications.NotificationsScreen
 import com.newton.notifix.presentation.settings.SettingsScreen
+import com.newton.notifix.presentation.help.HelpScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,11 +40,9 @@ fun MainScaffold() {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val navCurrentRoute = backStack?.destination?.route
-    val owner = LocalViewModelStoreOwner.current
-    val navViewModel: MainNavViewModel = remember(owner) {
-        ViewModelProvider(requireNotNull(owner))[MainNavViewModel::class.java]
-    }
+    val navViewModel: MainNavViewModel = hiltViewModel()
     val currentRoute by navViewModel.currentRoute.collectAsState(initial = Destinations.HOME)
+    val serviceStatus by navViewModel.serviceStatus.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(navCurrentRoute) {
@@ -60,7 +58,10 @@ fun MainScaffold() {
 
     Scaffold(
         topBar = {
-            NotifixTopAppBar(title = getTitleForRoute(currentRoute ?: Destinations.HOME))
+            NotifixTopAppBar(
+                title = getTitleForRoute(currentRoute ?: Destinations.HOME),
+                serviceStatus = serviceStatus
+            )
         },
         bottomBar = {
             NavigationBar {
@@ -117,7 +118,14 @@ fun MainScaffold() {
             composable(Destinations.NOTIFICATIONS) { NotificationsScreen() }
             composable(Destinations.BLOCKLIST) { BlockListScreen() }
             composable(Destinations.FILTERS) { FiltersScreen() }
-            composable(Destinations.SETTINGS) { SettingsScreen() }
+            composable(Destinations.SETTINGS) { 
+                SettingsScreen(navController = navController)
+            }
+            composable(Destinations.HELP) {
+                HelpScreen(
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
     }
 }
@@ -129,6 +137,7 @@ private fun getTitleForRoute(route: String): String {
         Destinations.FILTERS -> "Filters"
         Destinations.BLOCKLIST -> "Apps"
         Destinations.SETTINGS -> "Settings"
+        Destinations.HELP -> "Help & Support"
         else -> "Notifix"
     }
 }

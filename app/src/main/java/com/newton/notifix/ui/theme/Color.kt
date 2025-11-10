@@ -92,18 +92,47 @@ val DarkOnInfo = Color(0xFF0D47A1)
 val DarkInfoContainer = Color(0xFF1976D2)
 val DarkOnInfoContainer = Color(0xFFBBDEFB)
 
-// Notification type colors
-val NotificationPromo = Color(0xFFFF6B6B)
-val NotificationUrgent = Color(0xFFFF9800)
-val NotificationFinancial = Color(0xFF4CAF50)
-val NotificationAds = Color(0xFF9C27B0)
-val NotificationBlocked = Color(0xFFE53935)
-val NotificationAllowed = Color(0xFF43A047)
+// Semantic action colors - consistent across the app
+// Red for blocked/danger actions
+val BlockedColor = Color(0xFFB3261E) // Material Error color for consistency
+val BlockedContainer = Color(0xFFF9DEDC) // Error container
+val OnBlocked = Color(0xFFFFFFFF) // White on blocked
+
+// Green for allowed/safe actions  
+val AllowedColor = Color(0xFF4CAF50) // Success green
+val AllowedContainer = Color(0xFFC8E6C9) // Success container
+val OnAllowed = Color(0xFFFFFFFF) // White on allowed
+
+// Blue for informational actions
+val InfoColor = Color(0xFF2196F3) // Info blue
+val InfoActionContainer = Color(0xFFBBDEFB) // Info container
+val OnInfoAction = Color(0xFFFFFFFF) // White on info
+
+// Dark theme semantic action colors
+val DarkBlockedColor = Color(0xFFF2B8B5) // Lighter red for dark theme
+val DarkBlockedContainer = Color(0xFF8C1D18) // Darker container
+val DarkOnBlocked = Color(0xFF601410) // Dark text on blocked
+
+val DarkAllowedColor = Color(0xFF81C784) // Lighter green for dark theme
+val DarkAllowedContainer = Color(0xFF388E3C) // Darker container
+val DarkOnAllowed = Color(0xFF1B5E20) // Dark text on allowed
+
+val DarkInfoColor = Color(0xFF64B5F6) // Lighter blue for dark theme
+val DarkInfoActionContainer = Color(0xFF1976D2) // Darker container
+val DarkOnInfoAction = Color(0xFF0D47A1) // Dark text on info
+
+// Notification type colors - using semantic colors for consistency
+val NotificationPromo = BlockedColor // Promotional = spam = blocked color
+val NotificationUrgent = Warning // Urgent = warning color
+val NotificationFinancial = AllowedColor // Financial = important = allowed color
+val NotificationAds = BlockedColor // Ads = spam = blocked color
+val NotificationBlocked = BlockedColor // Explicitly blocked
+val NotificationAllowed = AllowedColor // Explicitly allowed
 
 // Dark theme notification colors
-val DarkNotificationPromo = Color(0xFFFF8A80)
-val DarkNotificationUrgent = Color(0xFFFFB74D)
-val DarkNotificationFinancial = Color(0xFF81C784)
-val DarkNotificationAds = Color(0xFFBA68C8)
-val DarkNotificationBlocked = Color(0xFFEF5350)
-val DarkNotificationAllowed = Color(0xFF66BB6A)
+val DarkNotificationPromo = DarkBlockedColor
+val DarkNotificationUrgent = DarkWarning
+val DarkNotificationFinancial = DarkAllowedColor
+val DarkNotificationAds = DarkBlockedColor
+val DarkNotificationBlocked = DarkBlockedColor
+val DarkNotificationAllowed = DarkAllowedColor

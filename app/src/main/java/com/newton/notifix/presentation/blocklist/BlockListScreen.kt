@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,9 +61,13 @@ import com.newton.notifix.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.presentation.components.AppIcon
 import com.newton.notifix.presentation.components.EmptyState
+import com.newton.notifix.presentation.components.BlockSuccessAnimation
+import com.newton.notifix.presentation.components.SnackbarManager
 import com.newton.notifix.ui.theme.Elevation
 import com.newton.notifix.ui.theme.IconSize
 import com.newton.notifix.ui.theme.Spacing
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -85,12 +90,15 @@ fun BlockListScreen(
     onUnblock: (String) -> Unit
 ) {
     val view = LocalView.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     var showPicker by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
     var searchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf(uiState.query) }
     var unblockConfirmApp: com.newton.notifix.data.local.entity.BlockedAppEntity? by remember { mutableStateOf(null) }
+    var showBlockAnimation by remember { mutableStateOf(false) }
+    var showUnblockAnimation by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -231,6 +239,12 @@ fun BlockListScreen(
             onSelect = { pkg, name ->
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onAdd(pkg, name)
+                showBlockAnimation = true
+                scope.launch {
+                    delay(1000)
+                    showBlockAnimation = false
+                }
+                SnackbarManager.showMessage("App blocked")
                 showPicker = false
             }
         )
@@ -252,7 +266,14 @@ fun BlockListScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         onUnblock(unblockConfirmApp!!.packageName)
+                        showUnblockAnimation = true
+                        scope.launch {
+                            delay(1000)
+                            showUnblockAnimation = false
+                        }
+                        SnackbarManager.showMessage("App unblocked")
                         unblockConfirmApp = null
                     }
                 ) {
@@ -293,6 +314,34 @@ fun BlockListScreen(
                 }
             }
         )
+    }
+    
+    // Block success animation
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        BlockSuccessAnimation(visible = showBlockAnimation)
+    }
+    
+    // Unblock success animation (using success color instead of error)
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        if (showUnblockAnimation) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Unblocked",
+                    modifier = Modifier.size(32.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
     }
 }
 

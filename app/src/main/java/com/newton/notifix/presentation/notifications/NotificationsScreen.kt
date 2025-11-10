@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -37,12 +38,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,6 +70,7 @@ import android.view.HapticFeedbackConstants
 import com.newton.notifix.data.local.entity.NotificationEntity
 import com.newton.notifix.presentation.components.AppIcon
 import com.newton.notifix.presentation.components.EmptyState
+import com.newton.notifix.presentation.components.SnackbarManager
 import com.newton.notifix.ui.theme.Elevation
 import com.newton.notifix.ui.theme.IconSize
 import com.newton.notifix.ui.theme.NotificationAllowed
@@ -81,7 +87,8 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
         onSetFilter = { viewModel.setFilter(it) },
         onRefresh = { viewModel.refresh() },
         onDeleteNotification = { viewModel.deleteNotification(it) },
-        onBlockApp = { pkg, name -> viewModel.blockApp(pkg, name) }
+        onBlockApp = { pkg, name -> viewModel.blockApp(pkg, name) },
+        onAddFilter = { keyword -> viewModel.addFilterFromNotification(keyword) }
     )
 }
 
@@ -92,7 +99,8 @@ fun NotificationsScreen(
     onSetFilter: (NotificationsFilter) -> Unit,
     onRefresh: () -> Unit = {},
     onDeleteNotification: (Int) -> Unit = {},
-    onBlockApp: (String, String?) -> Unit = { _, _ -> }
+    onBlockApp: (String, String?) -> Unit = { _, _ -> },
+    onAddFilter: (String) -> Unit = {}
 ) {
     val view = LocalView.current
     val refreshState = rememberPullRefreshState(uiState.isLoading, onRefresh)
@@ -101,13 +109,20 @@ fun NotificationsScreen(
     val scope = rememberCoroutineScope()
     var deleteConfirmId: Int? by remember { mutableStateOf(null) }
     var blockConfirmApp: Pair<String, String?>? by remember { mutableStateOf(null) }
-    Column(
+    var showQuickActionMenu: NotificationEntity? by remember { mutableStateOf(null) }
+    var showFilterDialog: NotificationEntity? by remember { mutableStateOf(null) }
+    
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(Spacing.md)
-            .pullRefresh(refreshState)
             .semantics(mergeDescendants = true) { contentDescription = "Notifications Screen" }
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(Spacing.md)
+                .pullRefresh(refreshState)
+        ) {
         // Filter chips with icons
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             FilterChip(
@@ -192,7 +207,11 @@ fun NotificationsScreen(
                             content = {
                                 NotificationCard(
                                     entity = item,
-                                    onClick = { selected = item }
+                                    onClick = { selected = item },
+                                    onLongPress = {
+                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                        showQuickActionMenu = item
+                                    }
                                 )
                             }
                         )
@@ -200,6 +219,157 @@ fun NotificationsScreen(
                 }
             }
         }
+        }
+        
+        if (uiState.notifications.isNotEmpty() && selected == null) {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    showFilterDialog = uiState.notifications.firstOrNull()
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(Spacing.lg)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(Spacing.xs))
+                Text("Quick Filter")
+            }
+        }
+    }
+
+    // Quick action menu (long-press)
+    if (showQuickActionMenu != null) {
+        AlertDialog(
+            onDismissRequest = { showQuickActionMenu = null },
+            title = {
+                Text(
+                    "Quick Actions",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    val notification = showQuickActionMenu!!
+                    Text(
+                        "Notification from ${notification.appName ?: notification.packageName}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Divider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                val keyword = notification.title?.takeIf { it.isNotBlank() } 
+                                    ?: notification.text?.takeIf { it.isNotBlank() }
+                                    ?: notification.appName
+                                if (keyword != null) {
+                                    onAddFilter(keyword)
+                                    SnackbarManager.showMessage("Filter created from notification")
+                                }
+                                showQuickActionMenu = null
+                            }
+                            .padding(Spacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = null)
+                        Text("Create filter from this notification")
+                    }
+                    if (!notification.isBlocked) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    blockConfirmApp = notification.packageName to notification.appName
+                                    showQuickActionMenu = null
+                                }
+                                .padding(Spacing.md),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = null)
+                            Text("Block all from this app")
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                deleteConfirmId = notification.id
+                                showQuickActionMenu = null
+                            }
+                            .padding(Spacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null)
+                        Text("Delete notification")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                OutlinedButton(onClick = { showQuickActionMenu = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Quick filter dialog
+    if (showFilterDialog != null) {
+        val notification = showFilterDialog!!
+        AlertDialog(
+            onDismissRequest = { showFilterDialog = null },
+            title = {
+                Text(
+                    "Create Filter",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    Text("Select text to create a filter:")
+                    val options = listOfNotNull(
+                        notification.title?.takeIf { it.isNotBlank() }?.let { "Title: $it" to it },
+                        notification.text?.takeIf { it.isNotBlank() }?.let { "Text: $it" to it },
+                        notification.appName?.takeIf { it.isNotBlank() }?.let { "App: $it" to it }
+                    )
+                    options.forEach { (label, keyword) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    onAddFilter(keyword)
+                                    SnackbarManager.showMessage("Filter created")
+                                    showFilterDialog = null
+                                }
+                                .padding(Spacing.md),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(IconSize.sm))
+                            Column {
+                                Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(keyword, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                OutlinedButton(onClick = { showFilterDialog = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     if (selected != null) {
@@ -345,7 +515,11 @@ private fun SwipeBackground(
 }
 
 @Composable
-private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
+private fun NotificationCard(
+    entity: NotificationEntity, 
+    onClick: () -> Unit,
+    onLongPress: () -> Unit = {}
+) {
     val cardColor = if (entity.isBlocked) {
         MaterialTheme.colorScheme.surfaceVariant
     } else {
@@ -357,9 +531,14 @@ private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
+            .pointerInput(entity.id) {
+                detectTapGestures(
+                    onLongPress = { onLongPress() }
+                )
+            }
             .semantics(mergeDescendants = true) {
                 val status = if (entity.isBlocked) "Blocked" else "Allowed"
-                contentDescription = "Notification from ${entity.appName}. Title: ${entity.title}. Status: $status. Tap to view details."
+                contentDescription = "Notification from ${entity.appName}. Title: ${entity.title}. Status: $status. Tap to view details. Long press for quick actions."
             },
         colors = CardDefaults.cardColors(containerColor = cardColor),
         elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1)

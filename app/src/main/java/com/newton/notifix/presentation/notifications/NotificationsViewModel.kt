@@ -3,8 +3,10 @@ package com.newton.notifix.presentation.notifications
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.newton.notifix.data.local.entity.BlockedAppEntity
+import com.newton.notifix.data.local.entity.FilterEntity
 import com.newton.notifix.data.local.entity.NotificationEntity
 import com.newton.notifix.domain.repository.BlockedAppRepository
+import com.newton.notifix.domain.repository.FilterRepository
 import com.newton.notifix.domain.repository.NotificationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -29,7 +31,8 @@ data class NotificationsUiState(
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
-    private val blockedAppRepository: BlockedAppRepository
+    private val blockedAppRepository: BlockedAppRepository,
+    private val filterRepository: FilterRepository
 ) : ViewModel() {
 
     private val filterState = MutableStateFlow(NotificationsFilter.ALL)
@@ -88,6 +91,18 @@ class NotificationsViewModel @Inject constructor(
                 lastBlockedTime = System.currentTimeMillis()
             )
             blockedAppRepository.insert(entity)
+        }
+    }
+
+    fun addFilterFromNotification(keyword: String) {
+        viewModelScope.launch {
+            val filter = FilterEntity(
+                keyword = keyword,
+                filterType = "contains",
+                isEnabled = true,
+                createdDate = System.currentTimeMillis()
+            )
+            filterRepository.insert(filter)
         }
     }
 }

@@ -3,13 +3,19 @@ package com.newton.notifix.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.newton.notifix.data.local.entity.BlockedAppEntity
+import com.newton.notifix.data.local.entity.FilterEntity
 import com.newton.notifix.data.local.entity.NotificationEntity
 import com.newton.notifix.data.preferences.PreferencesManager
 import com.newton.notifix.domain.repository.BlockedAppRepository
+import com.newton.notifix.domain.repository.FilterRepository
 import com.newton.notifix.domain.repository.NotificationRepository
+import com.newton.notifix.domain.usecase.GetSmartSuggestionsUseCase
+import com.newton.notifix.domain.usecase.SmartSuggestion
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -23,21 +29,37 @@ data class HomeUiState(
     val weeklyCounts: List<Int> = emptyList(),
     val savedInterruptions: Int = 0,
     val isServiceEnabled: Boolean = false,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val smartSuggestions: List<SmartSuggestion> = emptyList()
 )
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
     private val blockedAppRepository: BlockedAppRepository,
-    private val preferencesManager: PreferencesManager
+    private val filterRepository: FilterRepository,
+    private val preferencesManager: PreferencesManager,
+    private val getSmartSuggestionsUseCase: GetSmartSuggestionsUseCase
 ) : ViewModel() {
+
+    private val _suggestions = MutableStateFlow<List<SmartSuggestion>>(emptyList())
+
+    init {
+        refreshSuggestions()
+    }
+
+    private fun refreshSuggestions() {
+        viewModelScope.launch {
+            _suggestions.value = getSmartSuggestionsUseCase()
+        }
+    }
 
     val uiState: StateFlow<HomeUiState> = combine(
         notificationRepository.getAll(),
         blockedAppRepository.getAll(),
-        preferencesManager.isServiceEnabled
-    ) { notifications, blockedApps, isServiceEnabled ->
+        preferencesManager.isServiceEnabled,
+        _suggestions.asStateFlow()
+    ) { notifications, blockedApps, isServiceEnabled, suggestions ->
         val totalBlocked = notifications.count { it.isBlocked }
         val blocked = notifications.filter { it.isBlocked }.sortedByDescending { it.timestamp }
         val recent = blocked.take(5)
@@ -58,17 +80,44 @@ class HomeViewModel @Inject constructor(
             weeklyCounts = weekly,
             savedInterruptions = totalBlocked,
             isServiceEnabled = isServiceEnabled,
-            isLoading = false
+            isLoading = false,
+            smartSuggestions = suggestions
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState(isLoading = true))
 
     fun refresh() {
-        // Trigger refresh by accessing flows
+        refreshSuggestions()
     }
 
     fun setServiceEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesManager.setIsServiceEnabled(enabled)
+        }
+    }
+
+    fun blockApp(packageName: String, appName: String?) {
+        viewModelScope.launch {
+            val entity = BlockedAppEntity(
+                packageName = packageName,
+                appName = appName,
+                blockCount = 0,
+                lastBlockedTime = System.currentTimeMillis()
+            )
+            blockedAppRepository.insert(entity)
+            refreshSuggestions()
+        }
+    }
+
+    fun addFilter(keyword: String) {
+        viewModelScope.launch {
+            val filter = FilterEntity(
+                keyword = keyword,
+                filterType = "contains",
+                isEnabled = true,
+                createdDate = System.currentTimeMillis()
+            )
+            filterRepository.insert(filter)
+            refreshSuggestions()
         }
     }
 

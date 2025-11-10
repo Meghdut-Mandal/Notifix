@@ -21,6 +21,7 @@ import com.newton.notifix.domain.repository.BlockedAppRepository
 import com.newton.notifix.domain.repository.FilterRepository
 import com.newton.notifix.domain.repository.NotificationRepository
 import com.newton.notifix.domain.util.SpamAnalyzer
+import com.newton.notifix.domain.util.SpamAnalysisResult
 import com.newton.notifix.domain.util.AppCategoryClassifier
 import com.newton.notifix.service.ServiceBroadcastReceiver.Companion.ACTION_NOTIFICATION_BLOCKED
 import com.newton.notifix.service.ServiceBroadcastReceiver.Companion.ACTION_SERVICE_STATUS
@@ -86,6 +87,12 @@ class NotificationMonitorService : NotificationListenerService() {
 
     private suspend fun handleNotification(sbn: StatusBarNotification) {
         val pkg = sbn.packageName
+        
+        // Phase 6: Prevent infinite loops - skip blocking for our own notifications
+        if (pkg == packageName) {
+            return
+        }
+        
         val extras = sbn.notification.extras
         val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
@@ -94,13 +101,18 @@ class NotificationMonitorService : NotificationListenerService() {
 
         val now = System.currentTimeMillis()
 
-        // Check blocked apps
+        // Check blocked apps (always checked regardless of filtering enabled)
         val blockedApps = blockedAppRepository.getBlockedApps().first()
         val isPackageBlocked = blockedApps.any { it.packageName == pkg }
 
-        // Check active keyword filters
+        // Get filtering preferences
+        val isFilteringEnabled = preferencesManager.filteringEnabled.first()
+        val monitoredCategories = preferencesManager.monitoredCategories.first()
+        val blockAction = preferencesManager.blockAction.first()
+
+        // Check active keyword filters (only if filtering is enabled)
         val activeFilters = filterRepository.getActive().first()
-        val matchesFilter = if (!title.isNullOrBlank() || !text.isNullOrBlank()) {
+        val matchesFilter = if (isFilteringEnabled && (!title.isNullOrBlank() || !text.isNullOrBlank())) {
             val haystack = ((title ?: "") + " " + (text ?: "")).lowercase()
             activeFilters.any { filter ->
                 when (filter.filterType.lowercase()) {
@@ -111,14 +123,25 @@ class NotificationMonitorService : NotificationListenerService() {
             }
         } else false
 
-        // Spam analysis scoring with app category filtering (Week 2)
+        // Spam analysis scoring with app category filtering and monitored categories
         val appCategory = AppCategoryClassifier.classify(this, pkg)
-        val analysis = SpamAnalyzer.analyze(title, text, pkg, category, priority, appCategory)
+        val analysis = if (isFilteringEnabled) {
+            SpamAnalyzer.analyze(title, text, pkg, category, priority, appCategory, monitoredCategories)
+        } else {
+            com.newton.notifix.domain.util.SpamAnalysisResult(0, emptyList())
+        }
 
         val shouldBlock = isPackageBlocked || matchesFilter || analysis.score >= 2
 
-        if (shouldBlock) {
+        // Phase 4: Respect block action preference
+        if (shouldBlock && blockAction == "cancel") {
             cancelNotification(sbn.key)
+        }
+
+        // Phase 5: Implement silent blocking
+        if (shouldBlock && blockAction == "silent") {
+            cancelNotification(sbn.key)
+            postSilentNotification(title, text, pkg, safeAppName(this, pkg))
         }
 
         // Persist notification record
@@ -200,6 +223,38 @@ class NotificationMonitorService : NotificationListenerService() {
             val appInfo = pm.getApplicationInfo(packageName, 0)
             pm.getApplicationLabel(appInfo)?.toString()
         }.getOrNull()
+
+    private fun postSilentNotification(title: String?, text: String?, packageName: String, appName: String?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val silentChannelId = "silent_blocked_${packageName}"
+            val channel = NotificationChannel(
+                silentChannelId,
+                "Silent Blocked",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                enableVibration(false)
+                enableLights(false)
+                setSound(null, null)
+                setShowBadge(false)
+            }
+            manager.createNotificationChannel(channel)
+
+            val notification = NotificationCompat.Builder(this, silentChannelId)
+                .setContentTitle(title ?: appName ?: packageName)
+                .setContentText(text ?: "Notification blocked silently")
+                .setSmallIcon(android.R.drawable.stat_notify_more)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setSound(null)
+                .setVibrate(null)
+                .setDefaults(0)
+                .setAutoCancel(true)
+                .build()
+
+            val notificationId = System.currentTimeMillis().toInt()
+            manager.notify(notificationId, notification)
+        }
+    }
 
     companion object {
         private const val SERVICE_CHANNEL_ID = "notifix_service_channel"

@@ -55,6 +55,25 @@ object SpamAnalyzer {
         category: String?,
         priority: Int,
         appCategory: AppCategory
+    ): SpamAnalysisResult = analyze(
+        title = title,
+        text = text,
+        packageName = packageName,
+        category = category,
+        priority = priority,
+        appCategory = appCategory,
+        monitoredCategories = setOf("promotional", "urgency", "financial", "ads")
+    )
+
+    // Phase 3: Monitored categories-aware analysis
+    fun analyze(
+        title: String?,
+        text: String?,
+        packageName: String,
+        category: String?,
+        priority: Int,
+        appCategory: AppCategory,
+        monitoredCategories: Set<String>
     ): SpamAnalysisResult {
         val haystack = buildString {
             if (!title.isNullOrBlank()) append(title).append(' ')
@@ -70,10 +89,22 @@ object SpamAnalyzer {
         val adsHit = ads.any { haystack.contains(it) }
 
         if (haystack.isNotBlank()) {
-            if (promotionalHit) { score += 1; reasons += "promotional" }
-            if (urgencyHit) { score += 1; reasons += "urgency" }
-            if (financialHit) { score += 1; reasons += "financial" }
-            if (adsHit) { score += 1; reasons += "ads" }
+            if (promotionalHit && monitoredCategories.contains("promotional")) {
+                score += 1
+                reasons += "promotional"
+            }
+            if (urgencyHit && monitoredCategories.contains("urgency")) {
+                score += 1
+                reasons += "urgency"
+            }
+            if (financialHit && monitoredCategories.contains("financial")) {
+                score += 1
+                reasons += "financial"
+            }
+            if (adsHit && monitoredCategories.contains("ads")) {
+                score += 1
+                reasons += "ads"
+            }
         }
 
         // Very low priority notifications are often less important
@@ -91,16 +122,18 @@ object SpamAnalyzer {
             }
         }
 
-        // App-category filtering boosts
+        // App-category filtering boosts (only if relevant categories are monitored)
         when (appCategory) {
             AppCategory.SHOPPING -> {
-                if (promotionalHit || adsHit) {
+                if ((promotionalHit && monitoredCategories.contains("promotional")) ||
+                    (adsHit && monitoredCategories.contains("ads"))) {
                     score += 1
                     reasons += "app_category_shopping"
                 }
             }
             AppCategory.GAME -> {
-                if (adsHit || financialHit) {
+                if ((adsHit && monitoredCategories.contains("ads")) ||
+                    (financialHit && monitoredCategories.contains("financial"))) {
                     score += 1
                     reasons += "app_category_game"
                 }

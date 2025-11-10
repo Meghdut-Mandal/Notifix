@@ -68,9 +68,13 @@ import com.newton.notifix.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.data.local.entity.FilterEntity
 import com.newton.notifix.presentation.components.EmptyState
+import com.newton.notifix.presentation.components.BlockSuccessAnimation
+import com.newton.notifix.presentation.components.SnackbarManager
 import com.newton.notifix.ui.theme.Elevation
 import com.newton.notifix.ui.theme.IconSize
 import com.newton.notifix.ui.theme.Spacing
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -95,11 +99,14 @@ fun FiltersScreen(
     onToggleFilter: (FilterEntity, Boolean) -> Unit
 ) {
     val view = LocalView.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     var showDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
     var editing: FilterEntity? by remember { mutableStateOf(null) }
     var deleteConfirmFilter: FilterEntity? by remember { mutableStateOf(null) }
+    var showAddAnimation by remember { mutableStateOf(false) }
+    var showDeleteAnimation by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -220,12 +227,21 @@ fun FiltersScreen(
             initial = editing,
             onDismiss = { showDialog = false },
             onSave = { keyword, type, enabled ->
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (editing == null) {
                     onAddFilter(keyword, type, enabled)
+                    showAddAnimation = true
+                    scope.launch {
+                        delay(1000)
+                        showAddAnimation = false
+                    }
+                    SnackbarManager.showMessage("Filter added")
                 } else {
                     onUpdateFilter(editing!!.copy(keyword = keyword, filterType = type, isEnabled = enabled))
+                    SnackbarManager.showMessage("Filter updated")
                 }
                 showDialog = false
+                editing = null
             }
         )
     }
@@ -246,7 +262,14 @@ fun FiltersScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         onDeleteFilter(deleteConfirmFilter!!.id)
+                        showDeleteAnimation = true
+                        scope.launch {
+                            delay(1000)
+                            showDeleteAnimation = false
+                        }
+                        SnackbarManager.showMessage("Filter deleted")
                         deleteConfirmFilter = null
                     }
                 ) {
@@ -287,6 +310,29 @@ fun FiltersScreen(
                 }
             }
         )
+    }
+    
+    // Add filter success animation
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        BlockSuccessAnimation(visible = showAddAnimation)
+    }
+    
+    // Delete filter animation
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        if (showDeleteAnimation) {
+            androidx.compose.material3.Icon(
+                imageVector = Icons.Default.Delete,
+                contentDescription = "Deleted",
+                modifier = Modifier.size(32.dp),
+                tint = MaterialTheme.colorScheme.error
+            )
+        }
     }
 }
 

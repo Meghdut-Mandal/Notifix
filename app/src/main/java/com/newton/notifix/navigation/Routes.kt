@@ -14,4 +14,5 @@ object Destinations {
     const val BLOCKLIST = "blocklist"
     const val FILTERS = "filters"
     const val SETTINGS = "settings"
+    const val HELP = "help"
 }
