@@ -59,3 +59,51 @@ val DarkSurfaceVariant = Color(0xFF49454F)
 val DarkOnSurfaceVariant = Color(0xFFCAC4D0)
 val DarkOutline = Color(0xFF938F99)
 val DarkSurfaceTint = Color(0xFFD0BCFF)
+
+// Semantic colors for success, warning, info states
+val Success = Color(0xFF4CAF50)
+val OnSuccess = Color(0xFFFFFFFF)
+val SuccessContainer = Color(0xFFC8E6C9)
+val OnSuccessContainer = Color(0xFF1B5E20)
+
+val Warning = Color(0xFFFF9800)
+val OnWarning = Color(0xFFFFFFFF)
+val WarningContainer = Color(0xFFFFE0B2)
+val OnWarningContainer = Color(0xFFE65100)
+
+val Info = Color(0xFF2196F3)
+val OnInfo = Color(0xFFFFFFFF)
+val InfoContainer = Color(0xFFBBDEFB)
+val OnInfoContainer = Color(0xFF0D47A1)
+
+// Dark theme semantic colors
+val DarkSuccess = Color(0xFF81C784)
+val DarkOnSuccess = Color(0xFF1B5E20)
+val DarkSuccessContainer = Color(0xFF388E3C)
+val DarkOnSuccessContainer = Color(0xFFC8E6C9)
+
+val DarkWarning = Color(0xFFFFB74D)
+val DarkOnWarning = Color(0xFFE65100)
+val DarkWarningContainer = Color(0xFFF57C00)
+val DarkOnWarningContainer = Color(0xFFFFE0B2)
+
+val DarkInfo = Color(0xFF64B5F6)
+val DarkOnInfo = Color(0xFF0D47A1)
+val DarkInfoContainer = Color(0xFF1976D2)
+val DarkOnInfoContainer = Color(0xFFBBDEFB)
+
+// Notification type colors
+val NotificationPromo = Color(0xFFFF6B6B)
+val NotificationUrgent = Color(0xFFFF9800)
+val NotificationFinancial = Color(0xFF4CAF50)
+val NotificationAds = Color(0xFF9C27B0)
+val NotificationBlocked = Color(0xFFE53935)
+val NotificationAllowed = Color(0xFF43A047)
+
+// Dark theme notification colors
+val DarkNotificationPromo = Color(0xFFFF8A80)
+val DarkNotificationUrgent = Color(0xFFFFB74D)
+val DarkNotificationFinancial = Color(0xFF81C784)
+val DarkNotificationAds = Color(0xFFBA68C8)
+val DarkNotificationBlocked = Color(0xFFEF5350)
+val DarkNotificationAllowed = Color(0xFF66BB6A)

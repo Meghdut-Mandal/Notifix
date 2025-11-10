@@ -3,7 +3,9 @@ package com.newton.notifix.presentation.notifications
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import android.text.format.DateUtils
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,17 +13,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SwipeToDismissBox
@@ -38,19 +49,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import android.view.HapticFeedbackConstants
 import com.newton.notifix.data.local.entity.NotificationEntity
 import com.newton.notifix.presentation.components.AppIcon
+import com.newton.notifix.presentation.components.EmptyState
+import com.newton.notifix.ui.theme.Elevation
+import com.newton.notifix.ui.theme.IconSize
+import com.newton.notifix.ui.theme.NotificationAllowed
+import com.newton.notifix.ui.theme.NotificationBlocked
+import com.newton.notifix.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val view = LocalView.current
 
     val refreshState = rememberPullRefreshState(state.isLoading, { viewModel.refresh() })
     var selected: NotificationEntity? by remember { mutableStateOf(null) }
@@ -60,57 +82,73 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(12.dp)
+            .padding(Spacing.md)
             .pullRefresh(refreshState)
             .semantics(mergeDescendants = true) { contentDescription = "Notifications Screen" }
     ) {
-        // Filter chips
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Filter chips with icons
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             FilterChip(
                 selected = state.filter == NotificationsFilter.ALL,
-                onClick = { viewModel.setFilter(NotificationsFilter.ALL) },
-                label = { Text("All") }
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    viewModel.setFilter(NotificationsFilter.ALL)
+                },
+                label = { Text("All") },
+                leadingIcon = if (state.filter == NotificationsFilter.ALL) {
+                    { Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(IconSize.sm)) }
+                } else null
             )
             FilterChip(
                 selected = state.filter == NotificationsFilter.BLOCKED,
-                onClick = { viewModel.setFilter(NotificationsFilter.BLOCKED) },
-                label = { Text("Blocked") }
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    viewModel.setFilter(NotificationsFilter.BLOCKED)
+                },
+                label = { Text("Blocked") },
+                leadingIcon = if (state.filter == NotificationsFilter.BLOCKED) {
+                    { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(IconSize.sm)) }
+                } else null
             )
             FilterChip(
                 selected = state.filter == NotificationsFilter.ALLOWED,
-                onClick = { viewModel.setFilter(NotificationsFilter.ALLOWED) },
-                label = { Text("Allowed") }
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    viewModel.setFilter(NotificationsFilter.ALLOWED)
+                },
+                label = { Text("Allowed") },
+                leadingIcon = if (state.filter == NotificationsFilter.ALLOWED) {
+                    { Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(IconSize.sm)) }
+                } else null
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
 
         Crossfade(targetState = state.notifications.isEmpty() && !state.isLoading) { isEmpty ->
             if (isEmpty) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("No notifications yet")
-                    Text("They’ll show up here when available.")
-                }
+                EmptyState(
+                    icon = Icons.Default.Settings,
+                    title = "No notifications yet",
+                    description = "They'll show up here when available.",
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     items(state.notifications, key = { it.id }) { item ->
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
                                 when (value) {
                                     SwipeToDismissBoxValue.EndToStart -> {
+                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                         viewModel.deleteNotification(item.id)
                                         true
                                     }
-
                                     SwipeToDismissBoxValue.StartToEnd -> {
+                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                         viewModel.blockApp(item.packageName, item.appName)
                                         true
                                     }
-
                                     else -> false
                                 }
                             }
@@ -119,7 +157,12 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
                             state = dismissState,
                             enableDismissFromStartToEnd = true,
                             enableDismissFromEndToStart = true,
-                            backgroundContent = {},
+                            backgroundContent = {
+                                SwipeBackground(
+                                    dismissState = dismissState,
+                                    isBlocked = item.isBlocked
+                                )
+                            },
                             modifier = Modifier,
                             content = {
                                 NotificationCard(
@@ -147,18 +190,94 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
 }
 
 @Composable
+private fun SwipeBackground(
+    dismissState: androidx.compose.material3.SwipeToDismissBoxState,
+    isBlocked: Boolean
+) {
+    val alignment = when (dismissState.dismissDirection) {
+        SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+        SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
+        else -> Alignment.Center
+    }
+    
+    val (backgroundColor, icon, text) = when {
+        dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd -> {
+            Triple(
+                MaterialTheme.colorScheme.primaryContainer,
+                Icons.Default.Close,
+                "Block"
+            )
+        }
+        dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart -> {
+            Triple(
+                MaterialTheme.colorScheme.errorContainer,
+                Icons.Default.Delete,
+                "Delete"
+            )
+        }
+        else -> {
+            Triple(Color.Transparent, null, "")
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundColor),
+        contentAlignment = alignment
+    ) {
+        if (icon != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier.padding(Spacing.lg)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = text,
+                    tint = if (dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    },
+                    modifier = Modifier.size(IconSize.lg)
+                )
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
-    ElevatedCard(
-        onClick = onClick, 
+    val cardColor = if (entity.isBlocked) {
+        MaterialTheme.colorScheme.surfaceVariant
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    
+    Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
             .semantics(mergeDescendants = true) {
                 val status = if (entity.isBlocked) "Blocked" else "Allowed"
                 contentDescription = "Notification from ${entity.appName}. Title: ${entity.title}. Status: $status. Tap to view details."
-            }
+            },
+        colors = CardDefaults.cardColors(containerColor = cardColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1)
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(Spacing.md)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -166,40 +285,76 @@ private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
-                    AppIcon(packageName = entity.packageName, iconBytes = entity.icon, size = 36.dp)
-                    Text(
-                        text = entity.appName ?: entity.packageName,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    AppIcon(packageName = entity.packageName, iconBytes = entity.icon, size = IconSize.lg)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = entity.appName ?: entity.packageName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!entity.title.isNullOrBlank()) {
+                            Text(
+                                text = entity.title ?: "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
                 Text(
                     text = DateUtils.getRelativeTimeSpanString(entity.timestamp).toString(),
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (!entity.title.isNullOrBlank()) {
-                Text(
-                    text = entity.title ?: "",
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            
             if (!entity.text.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(Spacing.xs))
                 Text(
                     text = entity.text ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = {}, label = { Text(if (entity.isBlocked) "Blocked" else "Allowed") })
+            
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                AssistChip(
+                    onClick = {},
+                    label = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        ) {
+                            Icon(
+                                imageVector = if (entity.isBlocked) Icons.Default.Close else Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(IconSize.xs),
+                                tint = if (entity.isBlocked) {
+                                    NotificationBlocked
+                                } else {
+                                    NotificationAllowed
+                                }
+                            )
+                            Text(if (entity.isBlocked) "Blocked" else "Allowed")
+                        }
+                    },
+                    colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
+                        containerColor = if (entity.isBlocked) {
+                            NotificationBlocked.copy(alpha = 0.1f)
+                        } else {
+                            NotificationAllowed.copy(alpha = 0.1f)
+                        }
+                    )
+                )
             }
         }
     }
@@ -210,24 +365,65 @@ private fun NotificationDetail(entity: NotificationEntity, onClose: () -> Unit) 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(Spacing.lg)
             .semantics(mergeDescendants = true) { contentDescription = "Notification Details" },
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        Text(entity.appName ?: entity.packageName, style = MaterialTheme.typography.titleLarge)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            AppIcon(packageName = entity.packageName, iconBytes = entity.icon, size = IconSize.xl)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    entity.appName ?: entity.packageName,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                AssistChip(
+                    onClick = {},
+                    label = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        ) {
+                            Icon(
+                                imageVector = if (entity.isBlocked) Icons.Default.Close else Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(IconSize.xs),
+                                tint = if (entity.isBlocked) NotificationBlocked else NotificationAllowed
+                            )
+                            Text(if (entity.isBlocked) "Blocked" else "Allowed")
+                        }
+                    },
+                    colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
+                        containerColor = if (entity.isBlocked) {
+                            NotificationBlocked.copy(alpha = 0.1f)
+                        } else {
+                            NotificationAllowed.copy(alpha = 0.1f)
+                        }
+                    )
+                )
+            }
+        }
+        
         Divider()
+        
         if (!entity.title.isNullOrBlank()) {
-            Text("Title", style = MaterialTheme.typography.labelLarge)
-            Text(entity.title!!)
+            Column {
+                Text("Title", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(entity.title!!, style = MaterialTheme.typography.bodyLarge)
+            }
         }
         if (!entity.text.isNullOrBlank()) {
-            Text("Text", style = MaterialTheme.typography.labelLarge)
-            Text(entity.text!!)
+            Column {
+                Text("Text", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(entity.text!!, style = MaterialTheme.typography.bodyLarge)
+            }
         }
-        Text("When", style = MaterialTheme.typography.labelLarge)
-        Text(DateUtils.getRelativeTimeSpanString(entity.timestamp).toString())
-        Text("Status", style = MaterialTheme.typography.labelLarge)
-        Text(if (entity.isBlocked) "Blocked" else "Allowed")
-        Spacer(Modifier.height(8.dp))
+        Column {
+            Text("When", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(DateUtils.getRelativeTimeSpanString(entity.timestamp).toString(), style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }

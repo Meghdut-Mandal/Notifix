@@ -1,6 +1,5 @@
 package com.newton.notifix.presentation.filters
 
-// Removed animateItemPlacement to avoid dependency issues
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -12,19 +11,38 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -35,17 +53,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import android.view.HapticFeedbackConstants
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.data.local.entity.FilterEntity
+import com.newton.notifix.presentation.components.EmptyState
+import com.newton.notifix.ui.theme.Elevation
+import com.newton.notifix.ui.theme.IconSize
+import com.newton.notifix.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val view = LocalView.current
 
     var showDialog by remember { mutableStateOf(false) }
     var editing: FilterEntity? by remember { mutableStateOf(null) }
@@ -53,47 +79,96 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
     Scaffold(
         topBar = { TopAppBar(title = { Text("Filters") }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { editing = null; showDialog = true }) { Text("Add Filter") }
+            ExtendedFloatingActionButton(
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    editing = null
+                    showDialog = true
+                }
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(Spacing.xs))
+                Text("Add Filter")
+            }
         }
     ) { inner ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner)
-                .padding(12.dp)
+                .padding(Spacing.md)
                 .semantics(mergeDescendants = true) { contentDescription = "Filters Screen" }
         ) {
+            // Active filters count
+            val activeCount = state.filters.count { it.isEnabled }
+            if (state.filters.isNotEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.md),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        ) {
+                            Icon(
+                                Icons.Default.Settings,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                "$activeCount of ${state.filters.size} filters active",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(Spacing.md))
+            }
+            
             Crossfade(targetState = state.filters.isEmpty()) { isEmpty ->
                 if (isEmpty) {
-                    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No filters added yet")
-                    }
+                    EmptyState(
+                        icon = Icons.Default.Settings,
+                        title = "No filters added yet",
+                        description = "Add filters to automatically block notifications containing specific keywords.",
+                        actionLabel = "Add Filter",
+                        onAction = {
+                            editing = null
+                            showDialog = true
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         items(state.filters, key = { it.id }) { item ->
-                            ElevatedCard(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateContentSize()
-                                    .semantics(mergeDescendants = true) { 
-                                        contentDescription = "Filter for ${item.keyword}, type ${item.filterType}. Currently ${if (item.isEnabled) "enabled" else "disabled"}."
-                                    }
-                            ) {
-                                Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(item.keyword, style = MaterialTheme.typography.titleMedium)
-                                            Text("Type: ${item.filterType}", style = MaterialTheme.typography.bodySmall)
-                                        }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("Enabled")
-                                            Checkbox(checked = item.isEnabled, onCheckedChange = { viewModel.toggleFilter(item, it) })
-                                            IconButton(onClick = { editing = item; showDialog = true }) { Text("Edit") }
-                                            IconButton(onClick = { viewModel.deleteFilter(item.id) }) { Text("Del") }
-                                        }
-                                    }
+                            FilterCard(
+                                item = item,
+                                onToggle = { enabled ->
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    viewModel.toggleFilter(item, enabled)
+                                },
+                                onEdit = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    editing = item
+                                    showDialog = true
+                                },
+                                onDelete = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    viewModel.deleteFilter(item.id)
                                 }
-                            }
+                            )
                         }
                     }
                 }
@@ -118,6 +193,91 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
 }
 
 @Composable
+private fun FilterCard(
+    item: FilterEntity,
+    onToggle: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val filterTypeIcon = when (item.filterType.lowercase()) {
+        "contains" -> Icons.Default.Search
+        "exact" -> Icons.Default.CheckCircle
+        "regex" -> Icons.Default.Star
+        else -> Icons.Default.Settings
+    }
+    
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Filter for ${item.keyword}, type ${item.filterType}. Currently ${if (item.isEnabled) "enabled" else "disabled"}."
+            },
+        elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(Spacing.md)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = filterTypeIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(IconSize.md),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            item.keyword,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        ) {
+                            AssistChip(
+                                onClick = {},
+                                label = { Text(item.filterType.lowercase().replaceFirstChar { it.uppercase() }) },
+                                colors = androidx.compose.material3.AssistChipDefaults.assistChipColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                )
+                            )
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(
+                        checked = item.isEnabled,
+                        onCheckedChange = onToggle
+                    )
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Edit filter",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Delete filter",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun AddEditFilterDialog(
     initial: FilterEntity?,
     onDismiss: () -> Unit,
@@ -129,33 +289,88 @@ private fun AddEditFilterDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add Filter" else "Edit Filter") },
+        title = {
+            Text(
+                if (initial == null) "Add Filter" else "Edit Filter",
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = if (initial == null) "Add filter dialog" else "Edit filter dialog" }
-            ) {
-                OutlinedTextField(value = keyword, onValueChange = { keyword = it }, label = { Text("Keyword") }, modifier = Modifier.fillMaxWidth())
-                Text("Type")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = type == "contains", onClick = { type = "contains" })
-                    Text("Contains")
-                    Spacer(Modifier.height(0.dp).weight(1f))
-                    RadioButton(selected = type == "exact", onClick = { type = "exact" })
-                    Text("Exact")
-                    Spacer(Modifier.height(0.dp).weight(1f))
-                    RadioButton(selected = type == "regex", onClick = { type = "regex" })
-                    Text("Regex")
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = if (initial == null) "Add filter dialog" else "Edit filter dialog"
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = enabled, onCheckedChange = { enabled = it })
-                    Text("Enabled")
+            ) {
+                OutlinedTextField(
+                    value = keyword,
+                    onValueChange = { keyword = it },
+                    label = { Text("Keyword") },
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = {
+                        Icon(Icons.Default.Search, contentDescription = null)
+                    }
+                )
+                
+                Text(
+                    "Filter Type",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    SegmentedButton(
+                        selected = type == "contains",
+                        onClick = { type = "contains" },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
+                    ) {
+                        Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(IconSize.sm))
+                        Spacer(modifier = Modifier.width(Spacing.xs))
+                        Text("Contains")
+                    }
+                    SegmentedButton(
+                        selected = type == "exact",
+                        onClick = { type = "exact" },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
+                    ) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(IconSize.sm))
+                        Spacer(modifier = Modifier.width(Spacing.xs))
+                        Text("Exact")
+                    }
+                    SegmentedButton(
+                        selected = type == "regex",
+                        onClick = { type = "regex" },
+                        shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
+                    ) {
+                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(IconSize.sm))
+                        Spacer(modifier = Modifier.width(Spacing.xs))
+                        Text("Regex")
+                    }
+                }
+                
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                    Text("Enabled", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(keyword.text, type, enabled) }) { Text("Save") }
+            Button(
+                onClick = { onSave(keyword.text, type, enabled) },
+                enabled = keyword.text.isNotBlank()
+            ) {
+                Text("Save")
+            }
         },
-        dismissButton = { Button(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
     )
 }

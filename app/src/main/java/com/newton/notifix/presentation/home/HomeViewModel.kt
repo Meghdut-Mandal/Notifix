@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.newton.notifix.data.local.entity.BlockedAppEntity
 import com.newton.notifix.data.local.entity.NotificationEntity
+import com.newton.notifix.data.preferences.PreferencesManager
 import com.newton.notifix.domain.repository.BlockedAppRepository
 import com.newton.notifix.domain.repository.NotificationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class HomeUiState(
@@ -19,19 +21,23 @@ data class HomeUiState(
     val recentBlocked: List<NotificationEntity> = emptyList(),
     val todayBlocked: Int = 0,
     val weeklyCounts: List<Int> = emptyList(),
-    val savedInterruptions: Int = 0
+    val savedInterruptions: Int = 0,
+    val isServiceEnabled: Boolean = false,
+    val isLoading: Boolean = false
 )
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
-    private val blockedAppRepository: BlockedAppRepository
+    private val blockedAppRepository: BlockedAppRepository,
+    private val preferencesManager: PreferencesManager
 ) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = combine(
         notificationRepository.getAll(),
-        blockedAppRepository.getAll()
-    ) { notifications, blockedApps ->
+        blockedAppRepository.getAll(),
+        preferencesManager.isServiceEnabled
+    ) { notifications, blockedApps, isServiceEnabled ->
         val totalBlocked = notifications.count { it.isBlocked }
         val blocked = notifications.filter { it.isBlocked }.sortedByDescending { it.timestamp }
         val recent = blocked.take(5)
@@ -50,9 +56,21 @@ class HomeViewModel @Inject constructor(
             recentBlocked = recent,
             todayBlocked = todayCount,
             weeklyCounts = weekly,
-            savedInterruptions = totalBlocked
+            savedInterruptions = totalBlocked,
+            isServiceEnabled = isServiceEnabled,
+            isLoading = false
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState(isLoading = true))
+
+    fun refresh() {
+        // Trigger refresh by accessing flows
+    }
+
+    fun setServiceEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesManager.setIsServiceEnabled(enabled)
+        }
+    }
 
 }
 

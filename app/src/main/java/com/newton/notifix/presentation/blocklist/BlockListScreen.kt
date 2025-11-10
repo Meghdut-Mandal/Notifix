@@ -11,17 +11,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -33,74 +45,145 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import android.view.HapticFeedbackConstants
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.presentation.components.AppIcon
+import com.newton.notifix.presentation.components.EmptyState
+import com.newton.notifix.ui.theme.Elevation
+import com.newton.notifix.ui.theme.IconSize
+import com.newton.notifix.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val view = LocalView.current
 
     var showPicker by remember { mutableStateOf(false) }
+    var searchActive by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Blocked Apps") }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { showPicker = true }) { Text("Add App") }
+            ExtendedFloatingActionButton(
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    showPicker = true
+                }
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(Spacing.xs))
+                Text("Add App")
+            }
         }
     ) { inner ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner)
-                .padding(12.dp)
+                .padding(Spacing.md)
                 .semantics(mergeDescendants = true) { contentDescription = "Blocked Apps Screen" }
         ) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = { viewModel.setQuery(it) },
-                label = { Text("Search") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-            if (state.apps.isEmpty()) {
-                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("No blocked apps")
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(state.apps, key = { it.packageName }) { app ->
-                        ElevatedCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .animateItemPlacement()
-                                .animateContentSize()
-                                .semantics(mergeDescendants = true) {
-                                    contentDescription = "${app.appName} with ${app.blockCount} blocks. Tap to unblock."
-                                }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    AppIcon(packageName = app.packageName, iconBytes = null, size = 36.dp)
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(app.appName ?: app.packageName)
-                                        Text("Blocks: ${app.blockCount}")
-                                    }
-                                }
-                                Button(onClick = { viewModel.unblock(app.packageName) }) { Text("Unblock") }
-                            }
+            // Statistics card
+            if (state.apps.isNotEmpty()) {
+                val totalBlocks = state.apps.sumOf { it.blockCount }
+                val mostActive = state.apps.maxByOrNull { it.blockCount }
+                
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.md),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                "${state.apps.size}",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                "Blocked Apps",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                            )
                         }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                "$totalBlocks",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                "Total Blocks",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(Spacing.md))
+            }
+            
+            // Search bar
+            SearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it; viewModel.setQuery(it) },
+                onSearch = { searchActive = false },
+                active = searchActive,
+                onActiveChange = { searchActive = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Search apps...") },
+                leadingIcon = {
+                    Icon(Icons.Default.Search, contentDescription = "Search")
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = ""; viewModel.setQuery("") }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear")
+                        }
+                    }
+                }
+            ) {
+                // Search suggestions could go here
+            }
+            
+            Spacer(modifier = Modifier.height(Spacing.md))
+            
+            if (state.apps.isEmpty()) {
+                EmptyState(
+                    icon = Icons.Default.Close,
+                    title = "No blocked apps",
+                    description = "Add apps to block their notifications.",
+                    actionLabel = "Add App",
+                    onAction = { showPicker = true },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    items(state.apps, key = { it.packageName }) { app ->
+                        BlockedAppCard(
+                            app = app,
+                            onUnblock = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                viewModel.unblock(app.packageName)
+                            }
+                        )
                     }
                 }
             }
@@ -108,10 +191,72 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
     }
 
     if (showPicker) {
-        AppPickerDialog(onDismiss = { showPicker = false }, onSelect = { pkg, name ->
-            viewModel.add(pkg, name)
-            showPicker = false
-        })
+        AppPickerDialog(
+            onDismiss = { showPicker = false },
+            onSelect = { pkg, name ->
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                viewModel.add(pkg, name)
+                showPicker = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun BlockedAppCard(
+    app: com.newton.notifix.data.local.entity.BlockedAppEntity,
+    onUnblock: () -> Unit
+) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${app.appName} with ${app.blockCount} blocks. Tap to unblock."
+            },
+        elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.md),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                modifier = Modifier.weight(1f)
+            ) {
+                AppIcon(packageName = app.packageName, iconBytes = null, size = IconSize.lg)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        app.appName ?: app.packageName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(IconSize.sm),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            "${app.blockCount} blocks",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            OutlinedButton(onClick = onUnblock) {
+                Text("Unblock")
+            }
+        }
     }
 }
 
@@ -139,39 +284,78 @@ private fun AppPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pick an app to block") },
+        title = {
+            Text(
+                "Pick an app to block",
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 OutlinedTextField(
-                    value = query, 
-                    onValueChange = { query = it }, 
-                    label = { Text("Search apps") }, 
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Search apps") },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics { contentDescription = "Search for an app to block" }
+                        .semantics { contentDescription = "Search for an app to block" },
+                    leadingIcon = {
+                        Icon(Icons.Default.Search, contentDescription = null)
+                    },
+                    trailingIcon = {
+                        if (query.text.isNotEmpty()) {
+                            IconButton(onClick = { query = TextFieldValue("") }) {
+                                Icon(Icons.Default.Close, contentDescription = "Clear")
+                            }
+                        }
+                    }
                 )
                 LazyColumn(modifier = Modifier.height(300.dp)) {
                     items(filtered, key = { it.packageName }) { info ->
                         val name = pm.getApplicationLabel(info).toString()
-                        ElevatedCard(
+                        Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 8.dp)
+                                .padding(bottom = Spacing.xs)
                                 .semantics(mergeDescendants = true) { contentDescription = "Block $name" },
-                            onClick = { onSelect(info.packageName, name) }
+                            onClick = { onSelect(info.packageName, name) },
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = Elevation.level1)
                         ) {
-                            Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(name)
-                                    Text(info.packageName, style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        info.packageName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
-                                Text("Block")
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = "Block",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { Button(onClick = onDismiss) { Text("Close") } }
+        confirmButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
     )
 }

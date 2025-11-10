@@ -1,6 +1,8 @@
 package com.newton.notifix.presentation.main
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,20 +60,45 @@ fun MainScaffold() {
 
     Scaffold(
         topBar = {
-            NotifixTopAppBar(title = "Notifix")
+            NotifixTopAppBar(title = getTitleForRoute(currentRoute ?: Destinations.HOME))
         },
         bottomBar = {
             NavigationBar {
                 tabs.forEach { item ->
+                    val isSelected = currentRoute == item.route
                     NavigationBarItem(
-                        selected = currentRoute == item.route,
+                        selected = isSelected,
                         onClick = {
                             if (currentRoute != item.route) {
                                 navViewModel.onTabSelected(item.route)
-                                navController.navigate(item.route) { launchSingleTop = true }
+                                navController.navigate(item.route) {
+                                    launchSingleTop = true
+                                    popUpTo(Destinations.HOME) {
+                                        saveState = true
+                                    }
+                                    restoreState = true
+                                }
                             }
                         },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
+                        icon = {
+                            BadgedBox(
+                                badge = {
+                                    if (item.route == Destinations.NOTIFICATIONS) {
+                                        // Badge could show notification count here if needed
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    item.icon,
+                                    contentDescription = item.label,
+                                    tint = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                        },
                         label = { Text(item.label) }
                     )
                 }
@@ -95,5 +122,16 @@ fun MainScaffold() {
             composable(Destinations.FILTERS) { FiltersScreen() }
             composable(Destinations.SETTINGS) { SettingsScreen() }
         }
+    }
+}
+
+private fun getTitleForRoute(route: String): String {
+    return when (route) {
+        Destinations.HOME -> "Home"
+        Destinations.NOTIFICATIONS -> "Notifications"
+        Destinations.BLOCKLIST -> "Block List"
+        Destinations.FILTERS -> "Filters"
+        Destinations.SETTINGS -> "Settings"
+        else -> "Notifix"
     }
 }
