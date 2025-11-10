@@ -9,5 +9,5 @@ interface NotificationRepository {
     fun getBlockedCount(): Flow<Int>
     suspend fun insert(notification: NotificationEntity)
     suspend fun deleteAll()
+    suspend fun deleteById(id: Int)
 }
-

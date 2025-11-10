@@ -13,5 +13,5 @@ class NotificationRepositoryImpl(
     override fun getBlockedCount(): Flow<Int> = dao.getBlockedCount()
     override suspend fun insert(notification: NotificationEntity) = dao.insertNotification(notification)
     override suspend fun deleteAll() = dao.deleteAllNotifications()
+    override suspend fun deleteById(id: Int) = dao.deleteById(id)
 }
-
