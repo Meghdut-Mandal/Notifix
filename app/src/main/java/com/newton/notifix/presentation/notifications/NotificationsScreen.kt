@@ -285,7 +285,8 @@ private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    modifier = Modifier.weight(1f)
                 ) {
                     AppIcon(packageName = entity.packageName, iconBytes = entity.icon, size = IconSize.lg)
                     Column(modifier = Modifier.weight(1f)) {
@@ -307,6 +308,7 @@ private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
                         }
                     }
                 }
+                Spacer(modifier = Modifier.width(Spacing.sm))
                 Text(
                     text = DateUtils.getRelativeTimeSpanString(entity.timestamp).toString(),
                     style = MaterialTheme.typography.labelSmall,
