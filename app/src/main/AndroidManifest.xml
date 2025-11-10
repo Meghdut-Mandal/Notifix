@@ -17,6 +17,24 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication">
+        <service
+            android:name=".service.NotificationMonitorService"
+            android:exported="true"
+            android:label="Notifix Monitor"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".service.ServiceBroadcastReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.newton.notifix.ACTION_REQUEST_REBIND" />
+                <action android:name="com.newton.notifix.ACTION_QUERY_STATUS" />
+            </intent-filter>
+        </receiver>
         <activity
             android:name=".MainActivity"
             android:exported="true"

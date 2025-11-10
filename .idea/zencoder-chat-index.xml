@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ai.zencoder.plugin.chat.index">
-    <option name="activeChatId" value="38bac01c-a204-41c3-92ea-398ca67dc203" />
-    <option name="chatMetadata" value="{&quot;38bac01c-a204-41c3-92ea-398ca67dc203&quot;:{&quot;id&quot;:&quot;38bac01c-a204-41c3-92ea-398ca67dc203&quot;,&quot;title&quot;:&quot;Week 1 Commit Gap Analysis&quot;,&quot;createdAt&quot;:1762753507538,&quot;updatedAt&quot;:1762753699092,&quot;isAgent&quot;:true,&quot;isNameGenerated&quot;:true,&quot;messageCount&quot;:4,&quot;lastMessagePreview&quot;:&quot;**Planning database structure**\n\nDuring week 1, we should set up Room.database to utilize autoMigrat...&quot;}}" />
+    <option name="activeChatId" value="4c564af3-30f8-460e-8fae-d679b461a8a1" />
+    <option name="chatMetadata" value="{&quot;38bac01c-a204-41c3-92ea-398ca67dc203&quot;:{&quot;id&quot;:&quot;38bac01c-a204-41c3-92ea-398ca67dc203&quot;,&quot;title&quot;:&quot;Week 1 Commit Gap Analysis&quot;,&quot;createdAt&quot;:1762753507538,&quot;updatedAt&quot;:1762753699092,&quot;isAgent&quot;:true,&quot;isNameGenerated&quot;:true,&quot;messageCount&quot;:4,&quot;lastMessagePreview&quot;:&quot;**Planning database structure**\n\nDuring week 1, we should set up Room.database to utilize autoMigrat...&quot;},&quot;4c564af3-30f8-460e-8fae-d679b461a8a1&quot;:{&quot;id&quot;:&quot;4c564af3-30f8-460e-8fae-d679b461a8a1&quot;,&quot;title&quot;:&quot;Week 2 Analysis Implementation&quot;,&quot;createdAt&quot;:1762754040190,&quot;updatedAt&quot;:1762754040974,&quot;isAgent&quot;:true,&quot;isNameGenerated&quot;:true,&quot;messageCount&quot;:2,&quot;lastMessagePreview&quot;:&quot;**Analyzing plan for week 2**\n\nI need to analyze the work for week 2 from the plan.md file related t...&quot;}}" />
   </component>
 </project>
