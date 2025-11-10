@@ -11,24 +11,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.pullrefresh.pullRefresh
+import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.PullToRefreshBox
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberPullToRefreshState
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,85 +39,87 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.data.local.entity.NotificationEntity
+import com.newton.notifix.presentation.components.AppIcon
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class)
 @Composable
 fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
 
-    val refreshState = rememberPullToRefreshState()
+    val refreshState = rememberPullRefreshState(state.isLoading, { viewModel.refresh() })
     var selected: NotificationEntity? by remember { mutableStateOf(null) }
     val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
-    PullToRefreshBox(
-        isRefreshing = state.isLoading,
-        onRefresh = { viewModel.refresh() },
-        state = refreshState
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp)
+            .pullRefresh(refreshState)
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-            // Filter chips
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = state.filter == NotificationsFilter.ALL,
-                    onClick = { viewModel.setFilter(NotificationsFilter.ALL) },
-                    label = { Text("All") }
-                )
-                FilterChip(
-                    selected = state.filter == NotificationsFilter.BLOCKED,
-                    onClick = { viewModel.setFilter(NotificationsFilter.BLOCKED) },
-                    label = { Text("Blocked") }
-                )
-                FilterChip(
-                    selected = state.filter == NotificationsFilter.ALLOWED,
-                    onClick = { viewModel.setFilter(NotificationsFilter.ALLOWED) },
-                    label = { Text("Allowed") }
-                )
+        // Filter chips
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = state.filter == NotificationsFilter.ALL,
+                onClick = { viewModel.setFilter(NotificationsFilter.ALL) },
+                label = { Text("All") }
+            )
+            FilterChip(
+                selected = state.filter == NotificationsFilter.BLOCKED,
+                onClick = { viewModel.setFilter(NotificationsFilter.BLOCKED) },
+                label = { Text("Blocked") }
+            )
+            FilterChip(
+                selected = state.filter == NotificationsFilter.ALLOWED,
+                onClick = { viewModel.setFilter(NotificationsFilter.ALLOWED) },
+                label = { Text("Allowed") }
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        if (!state.isLoading && state.notifications.isEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("No notifications yet")
+                Text("They’ll show up here when available.")
             }
-
-            Spacer(Modifier.height(12.dp))
-
-            if (!state.isLoading && state.notifications.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("No notifications yet")
-                    Text("They’ll show up here when available.")
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(state.notifications, key = { it.id }) { item ->
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = { value ->
-                                when (value) {
-                                    SwipeToDismissBoxValue.EndToStart -> {
-                                        viewModel.deleteNotification(item.id)
-                                        true
-                                    }
-                                    SwipeToDismissBoxValue.StartToEnd -> {
-                                        viewModel.blockApp(item.packageName, item.appName)
-                                        true
-                                    }
-                                    else -> false
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(state.notifications, key = { it.id }) { item ->
+                    val dismissState = rememberSwipeToDismissBoxState(
+                        confirmValueChange = { value ->
+                            when (value) {
+                                SwipeToDismissBoxValue.EndToStart -> {
+                                    viewModel.deleteNotification(item.id)
+                                    true
                                 }
+
+                                SwipeToDismissBoxValue.StartToEnd -> {
+                                    viewModel.blockApp(item.packageName, item.appName)
+                                    true
+                                }
+
+                                else -> false
                             }
-                        )
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            enableDismissFromStartToEnd = true,
-                            enableDismissFromEndToStart = true,
-                            backgroundContent = {},
-                            content = {
-                                NotificationCard(
-                                    entity = item,
-                                    onClick = { selected = item }
-                                )
-                            }
-                        )
-                    }
+                        }
+                    )
+                    SwipeToDismissBox(
+                        state = dismissState,
+                        enableDismissFromStartToEnd = true,
+                        enableDismissFromEndToStart = true,
+                        backgroundContent = {},
+                        content = {
+                            NotificationCard(
+                                entity = item,
+                                onClick = { selected = item }
+                            )
+                        }
+                    )
                 }
             }
         }
@@ -140,13 +141,23 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
 private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
     ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = entity.appName ?: entity.packageName,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppIcon(packageName = entity.packageName, iconBytes = entity.icon, size = 36.dp)
+                    Text(
+                        text = entity.appName ?: entity.packageName,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(
                     text = DateUtils.getRelativeTimeSpanString(entity.timestamp).toString(),
                     style = MaterialTheme.typography.labelMedium
@@ -178,7 +189,12 @@ private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
 
 @Composable
 private fun NotificationDetail(entity: NotificationEntity, onClose: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Text(entity.appName ?: entity.packageName, style = MaterialTheme.typography.titleLarge)
         Divider()
         if (!entity.title.isNullOrBlank()) {
@@ -196,5 +212,3 @@ private fun NotificationDetail(entity: NotificationEntity, onClose: () -> Unit) 
         Spacer(Modifier.height(8.dp))
     }
 }
-
- 

@@ -3,6 +3,7 @@ package com.newton.notifix.service
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -59,7 +60,7 @@ class NotificationMonitorService : NotificationListenerService() {
         super.onListenerDisconnected()
         // Attempt to rebind on supported versions
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            requestRebind(componentName)
+            requestRebind(ComponentName(this.packageName, javaClass.name))
         }
     }
 

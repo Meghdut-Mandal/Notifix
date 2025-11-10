@@ -1,5 +1,6 @@
 package com.newton.notifix.presentation.main
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -10,19 +11,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.newton.notifix.navigation.Destinations
-import com.newton.notifix.presentation.components.NotifixTopAppBar
 import com.newton.notifix.presentation.blocklist.BlockListScreen
+import com.newton.notifix.presentation.components.NotifixTopAppBar
 import com.newton.notifix.presentation.home.HomeScreen
 import com.newton.notifix.presentation.notifications.NotificationsScreen
 import com.newton.notifix.presentation.settings.SettingsScreen
-import androidx.compose.ui.platform.LocalViewModelStoreOwner
-import androidx.lifecycle.ViewModelProvider
-import androidx.compose.runtime.remember
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +67,8 @@ fun MainScaffold() {
     ) { inner ->
         NavHost(
             navController = navController,
-            startDestination = Destinations.HOME
+            startDestination = Destinations.HOME,
+            modifier = Modifier.padding(inner)
         ) {
             composable(Destinations.HOME) { HomeScreen() }
             composable(Destinations.NOTIFICATIONS) { NotificationsScreen() }

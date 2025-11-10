@@ -1,10 +1,11 @@
 package com.newton.notifix.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.newton.notifix.data.preferences.OnboardingPreferences
+import com.newton.notifix.data.preferences.PreferencesManager
 import com.newton.notifix.presentation.blocklist.BlockListScreen
 import com.newton.notifix.presentation.home.HomeScreen
 import com.newton.notifix.presentation.main.MainScaffold
@@ -13,13 +14,16 @@ import com.newton.notifix.presentation.onboarding.NotificationAccessScreen
 import com.newton.notifix.presentation.onboarding.NotificationPermissionScreen
 import com.newton.notifix.presentation.onboarding.WelcomeScreen
 import com.newton.notifix.presentation.settings.SettingsScreen
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavHost(
     navController: NavHostController,
     startDestination: String,
-    onboardingPreferences: OnboardingPreferences
+    preferencesManager: PreferencesManager
 ) {
+    val scope = rememberCoroutineScope()
+
     NavHost(navController = navController, startDestination = startDestination) {
         // Minimal splash that redirects based on provided start
         composable(Destinations.SPLASH) {
@@ -33,7 +37,7 @@ fun AppNavHost(
         composable(Destinations.ONBOARDING_WELCOME) {
             WelcomeScreen(
                 onSkip = {
-                    onboardingPreferences.setOnboardingCompleted(true)
+                    scope.launch { preferencesManager.setOnboardingCompleted(true) }
                     navController.navigate(Destinations.MAIN) {
                         popUpTo(Destinations.ONBOARDING_WELCOME) { inclusive = true }
                     }
@@ -54,7 +58,7 @@ fun AppNavHost(
         composable(Destinations.ONBOARDING_ACCESS) {
             NotificationAccessScreen(
                 onContinue = {
-                    onboardingPreferences.setOnboardingCompleted(true)
+                    scope.launch { preferencesManager.setOnboardingCompleted(true) }
                     navController.navigate(Destinations.MAIN) {
                         popUpTo(Destinations.ONBOARDING_WELCOME) { inclusive = true }
                     }

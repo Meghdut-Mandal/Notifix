@@ -19,11 +19,13 @@ class PreferencesManager(private val context: Context) {
         val IS_SERVICE_ENABLED = booleanPreferencesKey("isServiceEnabled")
         val NOTIFICATION_COUNT = intPreferencesKey("notificationCount")
         val FILTERING_ENABLED = booleanPreferencesKey("filteringEnabled")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val isServiceEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.IS_SERVICE_ENABLED] ?: false }
     val notificationCount: Flow<Int> = context.dataStore.data.map { it[Keys.NOTIFICATION_COUNT] ?: 0 }
     val filteringEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.FILTERING_ENABLED] ?: true }
+    val onboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[Keys.ONBOARDING_COMPLETED] ?: false }
 
     suspend fun setIsServiceEnabled(value: Boolean) {
         context.dataStore.edit { it[Keys.IS_SERVICE_ENABLED] = value }
@@ -36,5 +38,8 @@ class PreferencesManager(private val context: Context) {
     suspend fun setFilteringEnabled(value: Boolean) {
         context.dataStore.edit { it[Keys.FILTERING_ENABLED] = value }
     }
-}
 
+    suspend fun setOnboardingCompleted(value: Boolean) {
+        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = value }
+    }
+}

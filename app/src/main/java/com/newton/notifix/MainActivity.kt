@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.collectAsState
 import androidx.navigation.compose.rememberNavController
-import com.newton.notifix.data.preferences.OnboardingPreferences
+import com.newton.notifix.data.preferences.PreferencesManager
 import com.newton.notifix.navigation.AppNavHost
 import com.newton.notifix.navigation.Destinations
 import com.newton.notifix.ui.theme.MyApplicationTheme
@@ -27,8 +27,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MyApplicationTheme {
-                val onboardingPrefs = OnboardingPreferences(this)
-                val completed by onboardingPrefs.onboardingCompleted.collectAsState(initial = null)
+                val prefsManager = PreferencesManager(this)
+                val completed by prefsManager.onboardingCompleted.collectAsState(initial = null)
 
                 val navController = rememberNavController()
                 Scaffold(modifier = Modifier.fillMaxSize()) { _ ->
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
                     AppNavHost(
                         navController = navController,
                         startDestination = start,
-                        onboardingPreferences = onboardingPrefs
+                        preferencesManager = prefsManager
                     )
                 }
             }
