@@ -1,18 +1,23 @@
 package com.newton.notifix.presentation.main
 
 import androidx.annotation.DrawableRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.newton.notifix.navigation.Destinations
 
 data class BottomNavItem(
     val route: String,
     val label: String,
-    @DrawableRes val icon: Int? = null
+    val icon: ImageVector
 )
 
 val bottomNavItems = listOf(
-    BottomNavItem(Destinations.HOME, "Home"),
-    BottomNavItem(Destinations.NOTIFICATIONS, "Notifications"),
-    BottomNavItem(Destinations.BLOCKLIST, "Block List"),
-    BottomNavItem(Destinations.SETTINGS, "Settings"),
+    BottomNavItem(Destinations.HOME, "Home", Icons.Default.Home),
+    BottomNavItem(Destinations.NOTIFICATIONS, "Notifications", Icons.Default.Notifications),
+    BottomNavItem(Destinations.BLOCKLIST, "Block List", Icons.Default.List),
+    BottomNavItem(Destinations.SETTINGS, "Settings", Icons.Default.Settings),
 )
-
