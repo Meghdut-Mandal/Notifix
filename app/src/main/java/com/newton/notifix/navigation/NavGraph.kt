@@ -2,6 +2,7 @@ package com.newton.notifix.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,11 +21,12 @@ import kotlinx.coroutines.launch
 fun AppNavHost(
     navController: NavHostController,
     startDestination: String,
-    preferencesManager: PreferencesManager
+    preferencesManager: PreferencesManager,
+    modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
 
-    NavHost(navController = navController, startDestination = startDestination) {
+    NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
         // Minimal splash that redirects based on provided start
         composable(Destinations.SPLASH) {
             // No UI; decide quickly — navigate to onboarding welcome by default
