@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -49,7 +51,13 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
             ExtendedFloatingActionButton(onClick = { showPicker = true }) { Text("Add App") }
         }
     ) { inner ->
-        Column(modifier = Modifier.fillMaxSize().padding(inner).padding(12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .padding(12.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "Blocked Apps Screen" }
+        ) {
             OutlinedTextField(
                 value = state.query,
                 onValueChange = { viewModel.setQuery(it) },
@@ -64,8 +72,20 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(state.apps, key = { it.packageName }) { app ->
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                            Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        ElevatedCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "${app.appName} with ${app.blockCount} blocks. Tap to unblock."
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     AppIcon(packageName = app.packageName, iconBytes = null, size = 36.dp)
                                     Spacer(modifier = Modifier.width(12.dp))
@@ -118,11 +138,24 @@ private fun AppPickerDialog(
         title = { Text("Pick an app to block") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("Search apps") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = query, 
+                    onValueChange = { query = it }, 
+                    label = { Text("Search apps") }, 
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Search for an app to block" }
+                )
                 LazyColumn(modifier = Modifier.height(300.dp)) {
                     items(filtered, key = { it.packageName }) { info ->
                         val name = pm.getApplicationLabel(info).toString()
-                        ElevatedCard(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { onSelect(info.packageName, name) }) {
+                        ElevatedCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
+                                .semantics(mergeDescendants = true) { contentDescription = "Block $name" },
+                            onClick = { onSelect(info.packageName, name) }
+                        ) {
                             Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(name)

@@ -19,6 +19,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 
@@ -57,7 +59,7 @@ fun StatsCards(uiState: HomeUiState) {
 
 @Composable
 fun StatCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier) {
+    Card(modifier = modifier.semantics { contentDescription = "$title: $value" }) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             Text(text = value, style = MaterialTheme.typography.headlineLarge)
@@ -73,7 +75,7 @@ fun WeeklyTrend(uiState: HomeUiState) {
         val text = counts.joinToString(prefix = "[ ", postfix = " ]", separator = ", ")
         Column {
             Text("Weekly Trend", style = MaterialTheme.typography.titleMedium)
-            Text(text)
+            Text(text, modifier = Modifier.semantics { contentDescription = "Weekly trend of blocked notifications: $text" })
         }
     }
 }
@@ -88,7 +90,7 @@ fun QuickActions(onAddFilter: () -> Unit, onViewBlocks: () -> Unit) {
 
 @Composable
 fun TopBlockedApps(uiState: HomeUiState) {
-    Column {
+    Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Top Blocked Apps" }) {
         Text("Top Blocked Apps", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(8.dp))
         if (uiState.topBlockedApps.isEmpty()) {
@@ -103,7 +105,7 @@ fun TopBlockedApps(uiState: HomeUiState) {
 
 @Composable
 fun RecentActivity(uiState: HomeUiState) {
-    Column {
+    Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Recent Activity" }) {
         Text("Recent Activity", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(8.dp))
         if (uiState.recentBlocked.isEmpty()) {

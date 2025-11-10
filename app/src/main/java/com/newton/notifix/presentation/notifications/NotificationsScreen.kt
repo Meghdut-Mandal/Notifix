@@ -35,6 +35,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -57,6 +59,7 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
             .fillMaxSize()
             .padding(12.dp)
             .pullRefresh(refreshState)
+            .semantics(mergeDescendants = true) { contentDescription = "Notifications Screen" }
     ) {
         // Filter chips
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -139,7 +142,15 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
 
 @Composable
 private fun NotificationCard(entity: NotificationEntity, onClick: () -> Unit) {
-    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    ElevatedCard(
+        onClick = onClick, 
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                val status = if (entity.isBlocked) "Blocked" else "Allowed"
+                contentDescription = "Notification from ${entity.appName}. Title: ${entity.title}. Status: $status. Tap to view details."
+            }
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -192,7 +203,8 @@ private fun NotificationDetail(entity: NotificationEntity, onClose: () -> Unit) 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(16.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "Notification Details" },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(entity.appName ?: entity.packageName, style = MaterialTheme.typography.titleLarge)

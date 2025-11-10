@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -53,7 +55,11 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         topBar = { TopAppBar(title = { Text("Settings") }) }
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(it).padding(16.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(it)
+                .padding(16.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "Settings Screen" }
         ) {
             PreferenceCategory(title = "Service")
             ServiceControl(uiState, viewModel, context)
@@ -139,8 +145,8 @@ private fun FilteringControl(uiState: SettingsUiState, viewModel: SettingsViewMo
 @Composable
 private fun ExportImport(onExport: () -> Unit, onImport: () -> Unit) {
     Column {
-        Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text("Export Filters") }
-        Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("Import Filters") }
+        Button(onClick = onExport, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Export filters to clipboard" }) { Text("Export Filters") }
+        Button(onClick = onImport, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Import filters from clipboard" }) { Text("Import Filters") }
     }
 }
 
@@ -160,11 +166,13 @@ fun PreferenceItem(
     control: @Composable () -> Unit = {},
     onClick: (() -> Unit)? = null
 ) {
+    val description = "$title. ${summary ?: ""}"
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = onClick != null) { onClick?.invoke() }
-            .padding(vertical = 16.dp),
+            .padding(vertical = 16.dp)
+            .semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -194,7 +202,7 @@ fun SwitchPreference(
 
 @Composable
 fun PreferenceCategory(title: String) {
-    Text(title, style = MaterialTheme.typography.titleMedium)
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = "$title category" })
 }
 
 @Composable
@@ -218,7 +226,7 @@ private fun CategoriesPreference(uiState: SettingsUiState, viewModel: SettingsVi
             onDismissRequest = { show = false },
             title = { Text("Select Categories") },
             text = {
-                Column {
+                Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Select categories to monitor" }) {
                     all.forEach { (key, label) ->
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -257,13 +265,14 @@ private fun BlockActionPreference(uiState: SettingsUiState, viewModel: SettingsV
             onDismissRequest = { show = false },
             title = { Text("Choose Action") },
             text = {
-                Column {
+                Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Choose notification block action" }) {
                     options.forEach { (value, label) ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { viewModel.setBlockAction(value); show = false }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 12.dp)
+                                .semantics(mergeDescendants = true) { contentDescription = label },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -280,7 +289,7 @@ private fun BlockActionPreference(uiState: SettingsUiState, viewModel: SettingsV
 
 @Composable
 private fun ClearAllData(onConfirm: () -> Unit) {
-    Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) { Text("Clear All Data") }
+    Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Clear all app data" }) { Text("Clear All Data") }
 }
 
 @Composable
@@ -295,7 +304,7 @@ private fun ImportDialog(
         onDismissRequest = onDismiss,
         title = { Text("Import Filters") },
         text = {
-            Column {
+            Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Import filters dialog" }) {
                 Text("Paste exported filters JSON below:")
                 androidx.compose.material3.OutlinedTextField(
                     value = value,

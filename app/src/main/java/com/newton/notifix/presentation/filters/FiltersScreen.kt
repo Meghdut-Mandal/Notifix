@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -52,7 +54,13 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
             ExtendedFloatingActionButton(onClick = { editing = null; showDialog = true }) { Text("Add Filter") }
         }
     ) { inner ->
-        Column(modifier = Modifier.fillMaxSize().padding(inner).padding(12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .padding(12.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "Filters Screen" }
+        ) {
             if (state.filters.isEmpty()) {
                 Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("No filters added yet")
@@ -60,7 +68,13 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(state.filters, key = { it.id }) { item ->
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        ElevatedCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) { 
+                                    contentDescription = "Filter for ${item.keyword}, type ${item.filterType}. Currently ${if (item.isEnabled) "enabled" else "disabled"}."
+                                }
+                        ) {
                             Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
@@ -112,7 +126,10 @@ private fun AddEditFilterDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add Filter" else "Edit Filter") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = if (initial == null) "Add filter dialog" else "Edit filter dialog" }
+            ) {
                 OutlinedTextField(value = keyword, onValueChange = { keyword = it }, label = { Text("Keyword") }, modifier = Modifier.fillMaxWidth())
                 Text("Type")
                 Row(verticalAlignment = Alignment.CenterVertically) {
