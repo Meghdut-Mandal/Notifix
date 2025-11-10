@@ -21,7 +21,8 @@ data class SettingsUiState(
     val isServiceEnabled: Boolean = false,
     val isFilteringEnabled: Boolean = true,
     val monitoredCategories: Set<String> = defaultCategories,
-    val blockAction: String = DEFAULT_BLOCK_ACTION
+    val blockAction: String = DEFAULT_BLOCK_ACTION,
+    val themeMode: String = "SYSTEM"
 )
 
 @HiltViewModel
@@ -36,13 +37,15 @@ class SettingsViewModel @Inject constructor(
         preferencesManager.isServiceEnabled,
         preferencesManager.filteringEnabled,
         preferencesManager.monitoredCategories,
-        preferencesManager.blockAction
-    ) { isServiceEnabled, isFilteringEnabled, categories, action ->
+        preferencesManager.blockAction,
+        preferencesManager.themeMode
+    ) { isServiceEnabled, isFilteringEnabled, categories, action, themeMode ->
         SettingsUiState(
             isServiceEnabled = isServiceEnabled,
             isFilteringEnabled = isFilteringEnabled,
             monitoredCategories = categories,
-            blockAction = action
+            blockAction = action,
+            themeMode = themeMode
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsUiState())
 
@@ -64,6 +67,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setBlockAction(action: String) {
         viewModelScope.launch { preferencesManager.setBlockAction(action) }
+    }
+
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch { preferencesManager.setThemeMode(mode) }
     }
 
     suspend fun exportFilters(): String {

@@ -24,6 +24,7 @@ class PreferencesManager(private val context: Context) {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val MONITORED_CATEGORIES = stringSetPreferencesKey("monitored_categories")
         val BLOCK_ACTION = stringPreferencesKey("block_action") // "silent" or "cancel"
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     val isServiceEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.IS_SERVICE_ENABLED] ?: false }
@@ -32,6 +33,7 @@ class PreferencesManager(private val context: Context) {
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[Keys.ONBOARDING_COMPLETED] ?: false }
     val monitoredCategories: Flow<Set<String>> = context.dataStore.data.map { it[Keys.MONITORED_CATEGORIES] ?: defaultCategories }
     val blockAction: Flow<String> = context.dataStore.data.map { it[Keys.BLOCK_ACTION] ?: DEFAULT_BLOCK_ACTION }
+    val themeMode: Flow<String> = context.dataStore.data.map { it[Keys.THEME_MODE] ?: "SYSTEM" }
 
     suspend fun setIsServiceEnabled(value: Boolean) {
         context.dataStore.edit { it[Keys.IS_SERVICE_ENABLED] = value }
@@ -55,6 +57,10 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setBlockAction(value: String) {
         context.dataStore.edit { it[Keys.BLOCK_ACTION] = value }
+    }
+
+    suspend fun setThemeMode(value: String) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = value }
     }
 
     companion object {
