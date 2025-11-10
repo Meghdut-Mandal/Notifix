@@ -70,7 +70,6 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
     var searchQuery by remember { mutableStateOf("") }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Blocked Apps") }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {

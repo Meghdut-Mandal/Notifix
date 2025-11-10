@@ -73,17 +73,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     var importText by remember { mutableStateOf("") }
     var showClearConfirm by remember { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("Settings") }) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(Spacing.lg)
+            .semantics(mergeDescendants = true) { contentDescription = "Settings Screen" },
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(it)
-                .padding(Spacing.lg)
-                .semantics(mergeDescendants = true) { contentDescription = "Settings Screen" },
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
-        ) {
             PreferenceCategoryCard(title = "Service", icon = Icons.Default.Notifications) {
                 ServiceControl(uiState, viewModel, context, view)
             }
@@ -123,7 +119,6 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             PreferenceCategoryCard(title = "About", icon = Icons.Default.Info) {
                 AboutSection()
             }
-        }
     }
 
     if (showImportDialog) {
