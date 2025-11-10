@@ -1,13 +1,14 @@
 package com.newton.notifix.domain.util
 
 import android.app.Notification
-import android.service.notification.StatusBarNotification
 import java.util.Locale
 
 data class SpamAnalysisResult(
     val score: Int,
     val reasons: List<String>
 )
+
+enum class AppCategory { GAME, SHOPPING, OTHER }
 
 object SpamAnalyzer {
 
@@ -30,12 +31,30 @@ object SpamAnalyzer {
         "sponsored", "advertisement", "promoted", "marketing", "campaign", "ad"
     )
 
+    // Backwards-compatible entry point (no app category context)
     fun analyze(
         title: String?,
         text: String?,
         packageName: String,
         category: String?,
         priority: Int
+    ): SpamAnalysisResult = analyze(
+        title = title,
+        text = text,
+        packageName = packageName,
+        category = category,
+        priority = priority,
+        appCategory = AppCategory.OTHER
+    )
+
+    // Week 2: App category-aware analysis (games, shopping)
+    fun analyze(
+        title: String?,
+        text: String?,
+        packageName: String,
+        category: String?,
+        priority: Int,
+        appCategory: AppCategory
     ): SpamAnalysisResult {
         val haystack = buildString {
             if (!title.isNullOrBlank()) append(title).append(' ')
@@ -45,19 +64,16 @@ object SpamAnalyzer {
         var score = 0
         val reasons = mutableListOf<String>()
 
-        fun matchAny(words: List<String>, label: String) {
-            val matched = words.any { haystack.contains(it) }
-            if (matched) {
-                score += 1
-                reasons += label
-            }
-        }
+        val promotionalHit = promotional.any { haystack.contains(it) }
+        val urgencyHit = urgency.any { haystack.contains(it) }
+        val financialHit = financial.any { haystack.contains(it) }
+        val adsHit = ads.any { haystack.contains(it) }
 
         if (haystack.isNotBlank()) {
-            matchAny(promotional, "promotional")
-            matchAny(urgency, "urgency")
-            matchAny(financial, "financial")
-            matchAny(ads, "ads")
+            if (promotionalHit) { score += 1; reasons += "promotional" }
+            if (urgencyHit) { score += 1; reasons += "urgency" }
+            if (financialHit) { score += 1; reasons += "financial" }
+            if (adsHit) { score += 1; reasons += "ads" }
         }
 
         // Very low priority notifications are often less important
@@ -66,7 +82,7 @@ object SpamAnalyzer {
             reasons += "low_priority"
         }
 
-        // Basic categorical nudge (no heavy heuristics for MVP)
+        // Basic notification category hint
         if (!category.isNullOrBlank()) {
             val cat = category.lowercase(Locale.getDefault())
             if (cat.contains("promo") || cat.contains("recommend") || cat.contains("reminder")) {
@@ -75,7 +91,23 @@ object SpamAnalyzer {
             }
         }
 
+        // App-category filtering boosts
+        when (appCategory) {
+            AppCategory.SHOPPING -> {
+                if (promotionalHit || adsHit) {
+                    score += 1
+                    reasons += "app_category_shopping"
+                }
+            }
+            AppCategory.GAME -> {
+                if (adsHit || financialHit) {
+                    score += 1
+                    reasons += "app_category_game"
+                }
+            }
+            else -> { /* no-op */ }
+        }
+
         return SpamAnalysisResult(score, reasons)
     }
 }
-

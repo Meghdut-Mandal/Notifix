@@ -20,6 +20,7 @@ import com.newton.notifix.domain.repository.BlockedAppRepository
 import com.newton.notifix.domain.repository.FilterRepository
 import com.newton.notifix.domain.repository.NotificationRepository
 import com.newton.notifix.domain.util.SpamAnalyzer
+import com.newton.notifix.domain.util.AppCategoryClassifier
 import com.newton.notifix.service.ServiceBroadcastReceiver.Companion.ACTION_NOTIFICATION_BLOCKED
 import com.newton.notifix.service.ServiceBroadcastReceiver.Companion.ACTION_SERVICE_STATUS
 import com.newton.notifix.service.ServiceBroadcastReceiver.Companion.EXTRA_PACKAGE
@@ -109,8 +110,9 @@ class NotificationMonitorService : NotificationListenerService() {
             }
         } else false
 
-        // Spam analysis scoring
-        val analysis = SpamAnalyzer.analyze(title, text, pkg, category, priority)
+        // Spam analysis scoring with app category filtering (Week 2)
+        val appCategory = AppCategoryClassifier.classify(this, pkg)
+        val analysis = SpamAnalyzer.analyze(title, text, pkg, category, priority, appCategory)
 
         val shouldBlock = isPackageBlocked || matchesFilter || analysis.score >= 2
 
