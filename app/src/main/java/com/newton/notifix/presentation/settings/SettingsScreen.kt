@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -76,6 +78,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(Spacing.lg)
             .semantics(mergeDescendants = true) { contentDescription = "Settings Screen" },
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
@@ -248,6 +251,7 @@ private fun FilteringControl(
         summary = "Block notifications based on spam filters",
         icon = Icons.Default.Close,
         checked = uiState.isFilteringEnabled,
+        enabled = uiState.isServiceEnabled,
         onCheckedChange = {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             viewModel.setFilteringEnabled(it)
@@ -298,6 +302,7 @@ fun PreferenceItem(
     title: String,
     summary: String? = null,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    enabled: Boolean = true,
     control: @Composable () -> Unit = {},
     onClick: (() -> Unit)? = null
 ) {
@@ -305,7 +310,7 @@ fun PreferenceItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = onClick != null) { onClick?.invoke() }
+            .clickable(enabled = onClick != null && enabled) { onClick?.invoke() }
             .padding(vertical = Spacing.md)
             .animateContentSize()
             .semantics(mergeDescendants = true) { contentDescription = description },
@@ -322,20 +327,21 @@ fun PreferenceItem(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(IconSize.md),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
                 if (summary != null) {
                     Text(
                         text = summary,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                     )
                 }
             }
@@ -350,15 +356,18 @@ fun SwitchPreference(
     summary: String? = null,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
     PreferenceItem(
         title = title,
         summary = summary,
         icon = icon,
+        enabled = enabled,
         control = {
             Switch(
                 checked = checked,
+                enabled = enabled,
                 onCheckedChange = onCheckedChange
             )
         }

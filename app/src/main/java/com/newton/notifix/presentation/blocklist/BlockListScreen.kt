@@ -169,8 +169,6 @@ fun BlockListScreen(viewModel: BlockListViewModel = hiltViewModel()) {
                     icon = Icons.Default.Close,
                     title = "No blocked apps",
                     description = "Add apps to block their notifications.",
-                    actionLabel = "Add App",
-                    onAction = { showPicker = true },
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
