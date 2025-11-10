@@ -7,6 +7,7 @@ import org.junit.Test
 import com.newton.notifix.presentation.blocklist.BlockListScreen
 import com.newton.notifix.presentation.blocklist.BlockListUiState
 import com.newton.notifix.robots.blockListRobot
+import com.newton.notifix.data.local.entity.BlockedAppEntity
 
 class BlockListScreenTest {
     @get:Rule
@@ -68,5 +69,47 @@ class BlockListScreenTest {
             verify { appPickerDialogDisplayed() }
         }
     }
-}
 
+    @Test
+    fun stats_card_displayed_when_apps_present() {
+        val apps = listOf(
+            BlockedAppEntity(packageName = "com.example.app", appName = "Example App", blockCount = 5, lastBlockedTime = System.currentTimeMillis())
+        )
+        val state = BlockListUiState(isLoading = false, apps = apps)
+
+        blockListRobot(compose) {
+            launch {
+                BlockListScreen(
+                    uiState = state,
+                    onSetQuery = {},
+                    onAdd = { _, _ -> },
+                    onUnblock = {}
+                )
+            }
+
+            verify { statsCardDisplayed() }
+        }
+    }
+
+    @Test
+    fun clicking_app_shows_unblock_dialog() {
+        val apps = listOf(
+            BlockedAppEntity(packageName = "com.example.app", appName = "Example App", blockCount = 1, lastBlockedTime = System.currentTimeMillis())
+        )
+        val state = BlockListUiState(isLoading = false, apps = apps)
+
+        blockListRobot(compose) {
+            launch {
+                BlockListScreen(
+                    uiState = state,
+                    onSetQuery = {},
+                    onAdd = { _, _ -> },
+                    onUnblock = {}
+                )
+            }
+
+            act { clickUnblock("Example App") }
+            verify { unblockDialogDisplayed() }
+        }
+    }
+}

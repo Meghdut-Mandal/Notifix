@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -45,12 +46,24 @@ class SettingsRobot(private val rule: ComposeContentTestRule) {
             rule.onNodeWithTag(TestTags.TAG_SETTINGS_FILTERING_SWITCH).assertIsOff()
         }
 
+        fun filteringIsDisabled() {
+            rule.onNodeWithTag(TestTags.TAG_SETTINGS_FILTERING_SWITCH).assertIsNotEnabled()
+        }
+
         fun categoriesDialogVisible() {
             rule.onNodeWithText("Select Categories", useUnmergedTree = true).assertIsDisplayed()
         }
 
         fun blockActionDialogVisible() {
             rule.onNodeWithText("Choose Action", useUnmergedTree = true).assertIsDisplayed()
+        }
+
+        fun serviceIsOn() {
+            rule.onNodeWithTag(TestTags.TAG_SETTINGS_SERVICE_SWITCH).assertIsOn()
+        }
+
+        fun serviceIsOff() {
+            rule.onNodeWithTag(TestTags.TAG_SETTINGS_SERVICE_SWITCH).assertIsOff()
         }
     }
 }

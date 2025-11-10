@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -91,9 +93,12 @@ class NotificationsRobot(private val rule: ComposeContentTestRule) {
         fun blockAppDialogDisplayed() {
             rule.onNodeWithText("Block app?", useUnmergedTree = true).assertIsDisplayed()
         }
+
+        fun blockAppDialogNotDisplayed() {
+            rule.onAllNodesWithText("Block app?", useUnmergedTree = true).assertCountEquals(0)
+        }
     }
 }
 
 fun notificationsRobot(rule: ComposeContentTestRule, block: NotificationsRobot.() -> Unit) =
     NotificationsRobot(rule).apply(block)
-

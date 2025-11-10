@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -96,9 +98,16 @@ class FiltersRobot(private val rule: ComposeContentTestRule) {
         fun activeFiltersCountDisplayed() {
             rule.onNodeWithText("filters active", substring = true, useUnmergedTree = true).assertIsDisplayed()
         }
+
+        fun saveButtonEnabled() {
+            rule.onNodeWithTag(TestTags.TAG_FILTERS_DIALOG_SAVE_BUTTON).assertIsEnabled()
+        }
+
+        fun saveButtonDisabled() {
+            rule.onNodeWithTag(TestTags.TAG_FILTERS_DIALOG_SAVE_BUTTON).assertIsNotEnabled()
+        }
     }
 }
 
 fun filtersRobot(rule: ComposeContentTestRule, block: FiltersRobot.() -> Unit) =
     FiltersRobot(rule).apply(block)
-
