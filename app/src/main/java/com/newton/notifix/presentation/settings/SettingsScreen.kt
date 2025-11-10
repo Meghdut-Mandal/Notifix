@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import android.view.HapticFeedbackConstants
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.newton.notifix.presentation.components.SnackbarManager
+import com.newton.notifix.presentation.common.TestTags
 import com.newton.notifix.ui.theme.Elevation
 import com.newton.notifix.ui.theme.IconSize
 import com.newton.notifix.ui.theme.Spacing
@@ -75,54 +77,31 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     var importText by remember { mutableStateOf("") }
     var showClearConfirm by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacing.lg)
-            .semantics(mergeDescendants = true) { contentDescription = "Settings Screen" },
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
-    ) {
-            PreferenceCategoryCard(title = "Service", icon = Icons.Default.Notifications) {
-                ServiceControl(uiState, viewModel, context, view)
+    SettingsScreen(
+        uiState = uiState,
+        onSetServiceEnabled = { viewModel.setServiceEnabled(it) },
+        onSetFilteringEnabled = { viewModel.setFilteringEnabled(it) },
+        onSetMonitoredCategories = { viewModel.setMonitoredCategories(it) },
+        onSetBlockAction = { viewModel.setBlockAction(it) },
+        onExport = {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            scope.launch {
+                val data = viewModel.exportFilters()
+                clipboard.setText(AnnotatedString(data))
+                SnackbarManager.showMessage("Copied export to clipboard")
             }
-            
-            PreferenceCategoryCard(title = "Filtering", icon = Icons.Default.Close) {
-                FilteringControl(uiState, viewModel, view)
-                CategoriesPreference(uiState, viewModel, view)
-                BlockActionPreference(uiState, viewModel, view)
-            }
-            
-            PreferenceCategoryCard(title = "Backup & Restore", icon = Icons.Default.Settings) {
-                ExportImport(
-                    onExport = {
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        scope.launch {
-                            val data = viewModel.exportFilters()
-                            clipboard.setText(AnnotatedString(data))
-                            SnackbarManager.showMessage("Copied export to clipboard")
-                        }
-                    },
-                    onImport = {
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        showImportDialog = true
-                    }
-                )
-            }
-            
-            PreferenceCategoryCard(title = "Data Management", icon = Icons.Default.Delete) {
-                ClearAllData(
-                    onConfirm = {
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        showClearConfirm = true
-                    }
-                )
-            }
-
-            PreferenceCategoryCard(title = "About", icon = Icons.Default.Info) {
-                AboutSection()
-            }
-    }
+        },
+        onImportClick = {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            showImportDialog = true
+        },
+        onClearAllClick = {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            showClearConfirm = true
+        },
+        context = context,
+        view = view
+    )
 
     if (showImportDialog) {
         ImportDialog(
@@ -166,6 +145,57 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 }
             }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    uiState: SettingsUiState,
+    onSetServiceEnabled: (Boolean) -> Unit,
+    onSetFilteringEnabled: (Boolean) -> Unit,
+    onSetMonitoredCategories: (Set<String>) -> Unit,
+    onSetBlockAction: (String) -> Unit,
+    onExport: () -> Unit,
+    onImportClick: () -> Unit,
+    onClearAllClick: () -> Unit,
+    context: Context,
+    view: android.view.View
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(Spacing.lg)
+            .semantics(mergeDescendants = true) { contentDescription = "Settings Screen" },
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+    ) {
+            PreferenceCategoryCard(title = "Service", icon = Icons.Default.Notifications) {
+                ServiceControl(uiState, onSetServiceEnabled, context, view)
+            }
+
+            PreferenceCategoryCard(title = "Filtering", icon = Icons.Default.Close) {
+                FilteringControl(uiState, onSetFilteringEnabled, view)
+                CategoriesPreference(uiState, onSetMonitoredCategories, view)
+                BlockActionPreference(uiState, onSetBlockAction, view)
+            }
+
+            PreferenceCategoryCard(title = "Backup & Restore", icon = Icons.Default.Settings) {
+                ExportImport(
+                    onExport = onExport,
+                    onImport = onImportClick
+                )
+            }
+
+            PreferenceCategoryCard(title = "Data Management", icon = Icons.Default.Delete) {
+                ClearAllData(
+                    onConfirm = onClearAllClick
+                )
+            }
+
+            PreferenceCategoryCard(title = "About", icon = Icons.Default.Info) {
+                AboutSection()
+            }
     }
 }
 
@@ -214,7 +244,7 @@ private fun PreferenceCategoryCard(
 @Composable
 private fun ServiceControl(
     uiState: SettingsUiState,
-    viewModel: SettingsViewModel,
+    onSetServiceEnabled: (Boolean) -> Unit,
     context: Context,
     view: android.view.View
 ) {
@@ -229,8 +259,9 @@ private fun ServiceControl(
                 checked = uiState.isServiceEnabled,
                 onCheckedChange = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    viewModel.setServiceEnabled(it)
-                }
+                    onSetServiceEnabled(it)
+                },
+                modifier = Modifier.testTag(TestTags.TAG_SETTINGS_SERVICE_SWITCH)
             )
         },
         onClick = {
@@ -243,7 +274,7 @@ private fun ServiceControl(
 @Composable
 private fun FilteringControl(
     uiState: SettingsUiState,
-    viewModel: SettingsViewModel,
+    onSetFilteringEnabled: (Boolean) -> Unit,
     view: android.view.View
 ) {
     SwitchPreference(
@@ -254,8 +285,9 @@ private fun FilteringControl(
         enabled = uiState.isServiceEnabled,
         onCheckedChange = {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            viewModel.setFilteringEnabled(it)
-        }
+            onSetFilteringEnabled(it)
+        },
+        testTag = TestTags.TAG_SETTINGS_FILTERING_SWITCH
     )
 }
 
@@ -264,7 +296,10 @@ private fun ExportImport(onExport: () -> Unit, onImport: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         FilledTonalButton(
             onClick = onExport,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Export filters to clipboard" }
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "Export filters to clipboard" }
+                .testTag(TestTags.TAG_SETTINGS_EXPORT_BUTTON)
         ) {
             Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(IconSize.sm))
             Spacer(modifier = Modifier.size(Spacing.xs))
@@ -272,7 +307,10 @@ private fun ExportImport(onExport: () -> Unit, onImport: () -> Unit) {
         }
         FilledTonalButton(
             onClick = onImport,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Import filters from clipboard" }
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "Import filters from clipboard" }
+                .testTag(TestTags.TAG_SETTINGS_IMPORT_BUTTON)
         ) {
             Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(IconSize.sm))
             Spacer(modifier = Modifier.size(Spacing.xs))
@@ -299,6 +337,7 @@ private fun AboutSection() {
 
 @Composable
 fun PreferenceItem(
+    modifier: Modifier = Modifier,
     title: String,
     summary: String? = null,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
@@ -308,7 +347,7 @@ fun PreferenceItem(
 ) {
     val description = "$title. ${summary ?: ""}"
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(enabled = onClick != null && enabled) { onClick?.invoke() }
             .padding(vertical = Spacing.md)
@@ -357,7 +396,8 @@ fun SwitchPreference(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     checked: Boolean,
     enabled: Boolean = true,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    testTag: String? = null
 ) {
     PreferenceItem(
         title = title,
@@ -368,7 +408,8 @@ fun SwitchPreference(
             Switch(
                 checked = checked,
                 enabled = enabled,
-                onCheckedChange = onCheckedChange
+                onCheckedChange = onCheckedChange,
+                modifier = if (testTag != null) Modifier.testTag(testTag) else Modifier
             )
         }
     )
@@ -377,7 +418,7 @@ fun SwitchPreference(
 @Composable
 private fun CategoriesPreference(
     uiState: SettingsUiState,
-    viewModel: SettingsViewModel,
+    onSetMonitoredCategories: (Set<String>) -> Unit,
     view: android.view.View
 ) {
     val all = listOf(
@@ -389,6 +430,7 @@ private fun CategoriesPreference(
     var show by remember { mutableStateOf(false) }
 
     PreferenceItem(
+        modifier = Modifier.testTag(TestTags.TAG_SETTINGS_CATEGORIES_ITEM),
         title = "Categories to Monitor",
         summary = if (uiState.monitoredCategories.isEmpty()) "None selected" else uiState.monitoredCategories.joinToString(),
         icon = Icons.Default.Settings,
@@ -429,7 +471,7 @@ private fun CategoriesPreference(
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                     val next = uiState.monitoredCategories.toMutableSet()
                                     if (checked) next.add(key) else next.remove(key)
-                                    viewModel.setMonitoredCategories(next)
+                                    onSetMonitoredCategories(next)
                                 }
                             )
                         }
@@ -448,12 +490,13 @@ private fun CategoriesPreference(
 @Composable
 private fun BlockActionPreference(
     uiState: SettingsUiState,
-    viewModel: SettingsViewModel,
+    onSetBlockAction: (String) -> Unit,
     view: android.view.View
 ) {
     var show by remember { mutableStateOf(false) }
     val options = listOf("silent" to "Silent", "cancel" to "Cancel")
     PreferenceItem(
+        modifier = Modifier.testTag(TestTags.TAG_SETTINGS_BLOCK_ACTION_ITEM),
         title = "Blocked Notification Action",
         summary = options.firstOrNull { it.first == uiState.blockAction }?.second ?: "Cancel",
         icon = Icons.Default.Settings,
@@ -484,7 +527,7 @@ private fun BlockActionPreference(
                                 .fillMaxWidth()
                                 .clickable {
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    viewModel.setBlockAction(value)
+                                    onSetBlockAction(value)
                                     show = false
                                 }
                                 .padding(vertical = Spacing.md)
@@ -514,7 +557,10 @@ private fun BlockActionPreference(
 private fun ClearAllData(onConfirm: () -> Unit) {
     FilledTonalButton(
         onClick = onConfirm,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Clear all app data" },
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "Clear all app data" }
+            .testTag(TestTags.TAG_SETTINGS_CLEAR_DATA_BUTTON),
         colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer
