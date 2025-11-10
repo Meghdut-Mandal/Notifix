@@ -1,9 +1,9 @@
 package com.newton.notifix.presentation.filters
 
+// Removed animateItemPlacement to avoid dependency issues
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.animateItemPlacement
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,11 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -76,7 +74,6 @@ fun FiltersScreen(viewModel: FiltersViewModel = hiltViewModel()) {
                             ElevatedCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .animateItemPlacement()
                                     .animateContentSize()
                                     .semantics(mergeDescendants = true) { 
                                         contentDescription = "Filter for ${item.keyword}, type ${item.filterType}. Currently ${if (item.isEnabled) "enabled" else "disabled"}."

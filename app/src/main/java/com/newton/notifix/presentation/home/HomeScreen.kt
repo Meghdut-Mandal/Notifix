@@ -1,6 +1,8 @@
 package com.newton.notifix.presentation.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
@@ -70,7 +72,7 @@ fun StatCard(title: String, value: String, modifier: Modifier = Modifier) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             AnimatedContent(
                 targetState = value,
-                transitionSpec = { tween(durationMillis = 200) togetherWith tween(durationMillis = 200) },
+                transitionSpec = { fadeIn(animationSpec = tween(durationMillis = 200)) togetherWith fadeOut(animationSpec = tween(durationMillis = 200)) },
                 label = "stat-change"
             ) { v ->
                 Text(text = v, style = MaterialTheme.typography.headlineLarge)
@@ -107,7 +109,7 @@ fun TopBlockedApps(uiState: HomeUiState) {
         Spacer(modifier = Modifier.height(8.dp))
         AnimatedContent(
             targetState = uiState.topBlockedApps,
-            transitionSpec = { tween(durationMillis = 200) togetherWith tween(durationMillis = 200) },
+            transitionSpec = { fadeIn(animationSpec = tween(durationMillis = 200)) togetherWith fadeOut(animationSpec = tween(durationMillis = 200)) },
             label = "top-apps-change"
         ) { list ->
             if (list.isEmpty()) {
@@ -126,7 +128,7 @@ fun RecentActivity(uiState: HomeUiState) {
         Spacer(modifier = Modifier.height(8.dp))
         AnimatedContent(
             targetState = uiState.recentBlocked,
-            transitionSpec = { tween(durationMillis = 200) togetherWith tween(durationMillis = 200) },
+            transitionSpec = { fadeIn(animationSpec = tween(durationMillis = 200)) togetherWith fadeOut(animationSpec = tween(durationMillis = 200)) },
             label = "recent-activity-change"
         ) { list ->
             if (list.isEmpty()) {

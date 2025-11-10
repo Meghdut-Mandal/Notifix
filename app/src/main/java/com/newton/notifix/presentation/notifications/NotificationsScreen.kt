@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.animateItemPlacement
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -121,7 +120,7 @@ fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
                             enableDismissFromStartToEnd = true,
                             enableDismissFromEndToStart = true,
                             backgroundContent = {},
-                            modifier = Modifier.animateItemPlacement(),
+                            modifier = Modifier,
                             content = {
                                 NotificationCard(
                                     entity = item,
